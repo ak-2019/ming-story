@@ -17,13 +17,21 @@
     * { margin: 0; padding: 0; box-sizing: border-box; }
 
     :root {
+      /* 品牌与强调 */
       --primary: #c0392b;
-      --on-primary: #ffffff;
       --primary-hover: #a93226;
+      --primary-active: #8b2820;
+      --primary-bright: #cc4536;
+      --primary-bright-hover: #bd392b;
+      --primary-glow: #d9624f;
       --primary-muted: #f5d6d0;
+      --on-primary: #ffffff;
+      --seal-ink: #fff8ec;
+      --gold-soft: rgba(176,138,62,0.32);
+      /* 纸本与墨色 */
       --ink: #2c1810;
       --ink-muted: #5c4033;
-      --ink-subtle: #8b7355;
+      --ink-subtle: #755e45;
       --ink-tertiary: #b0a08a;
       --canvas: #f7f3eb;
       --surface-1: #ede8dd;
@@ -31,19 +39,46 @@
       --surface-3: #d6cebf;
       --hairline: #d4c9b5;
       --hairline-strong: #bfb49e;
+      --header-top: #f4efe4;
+      --surface-deep: #e9e3d6;
+      --panel-top: #faf7f0;
+      --hover-warm: #f2ede2;
+      /* 语义色 */
       --danger: #c0392b;
       --danger-hover: #a93226;
+      --danger-bg: #fbeeea;
+      --danger-bg-soft: #f9e5e1;
       --warning: #d4a017;
       --warning-hover: #b8860b;
+      --warning-ink: #9a7209;
+      --warning-ink-deep: #8a6508;
+      --warning-bg: #fbf1d6;
       --success: #27713a;
       --success-hover: #1e5c2e;
+      --success-bg: rgba(39,113,58,0.08);
+      --info: #2563a8;
+      --info-soft: rgba(37,99,168,0.12);
+      /* 文件类型 */
       --word-badge: #7b4a2e;
       --excel-badge: #3a6b35;
       --image-badge: #6b4c8a;
       --text-badge: #8b7355;
       --folder-icon: #c49a3c;
       --folder-open: #a67c2e;
+      /* 遮罩、阴影、动效 */
       --overlay: rgba(44,24,16,0.5);
+      --shadow-sm: 0 1px 2px rgba(44,24,16,0.08);
+      --shadow-md: 0 6px 18px rgba(44,24,16,0.14);
+      --shadow-lg: 0 22px 56px rgba(44,24,16,0.24);
+      --ease-out: cubic-bezier(0.22, 0.8, 0.24, 1);
+      --duration-fast: 0.15s;
+      --duration-base: 0.22s;
+      --duration-slow: 0.32s;
+      --focus-ring: 0 0 0 2px var(--canvas), 0 0 0 4px rgba(192,57,43,0.55);
+      --seal-font: 'STKaiti', 'KaiTi', 'FangSong', 'SimSun', serif;
+      --font-ui: 'Microsoft YaHei', sans-serif;
+      --font-serif: 'SimSun', serif;
+      --font-mono: Consolas, monospace;
     }
 
     body {
@@ -354,8 +389,6 @@
       white-space: nowrap;
       color: var(--ink-muted);
       font-size: 12px;
-      padding-right: 10px;
-      border-right: 1px solid var(--hairline);
     }
 
     .btn-icon {
@@ -414,7 +447,7 @@
       border-color: var(--primary-hover);
     }
     .btn-primary:hover { background: var(--primary-hover); box-shadow: 0 2px 8px rgba(192,57,43,0.25); }
-    .btn-primary:active { background: #8b2820; }
+    .btn-primary:active { background: var(--primary-active); }
 
     .btn-danger {
       background: transparent;
@@ -426,11 +459,11 @@
 
     .btn-warning {
       background: transparent;
-      border: 1.5px solid #b8860b;
-      color: #9a7209;
+      border: 1.5px solid var(--warning-hover);
+      color: var(--warning-ink);
     }
-    .btn-warning:hover { background: #b8860b; color: #fff; box-shadow: 0 2px 8px rgba(184,134,11,0.2); }
-    .btn-warning:active { background: #9a7209; color: #fff; }
+    .btn-warning:hover { background: var(--warning-hover); color: #fff; box-shadow: 0 2px 8px rgba(184,134,11,0.2); }
+    .btn-warning:active { background: var(--warning-ink); color: #fff; }
 
     .btn-success {
       background: transparent;
@@ -553,12 +586,10 @@
     .tree-label:hover {
       background: var(--surface-2);
       color: var(--ink);
-      padding-left: 14px;
     }
 
     .tree-label:active {
       background: var(--surface-3);
-      padding-left: 12px;
     }
 
     .tree-label.active {
@@ -742,7 +773,7 @@
     .result-summary-count { display: block; font-size: 20px; font-weight: 700; line-height: 1.2; }
     .result-summary-label { display: block; margin-top: 3px; color: var(--ink-subtle); font-size: 11px; }
     .result-summary-item.success .result-summary-count { color: var(--success); }
-    .result-summary-item.skipped .result-summary-count { color: #9a7209; }
+    .result-summary-item.skipped .result-summary-count { color: var(--warning-ink); }
     .result-summary-item.failed .result-summary-count { color: var(--danger); }
 
     .issue-details {
@@ -800,7 +831,7 @@
     .danger-note {
       padding: 10px 12px;
       border-left: 3px solid var(--danger);
-      background: #f9e5e1;
+      background: var(--danger-bg-soft);
       color: var(--ink-muted);
       font-size: 12px;
       line-height: 1.6;
@@ -1074,7 +1105,7 @@
 
     .module-normal { --module-color: #8b5a2b; --module-soft: rgba(139,90,43,0.12); }
     .module-backup { --module-color: #6b4c8a; --module-soft: rgba(107,76,138,0.12); }
-    .module-revoked { --module-color: #2563a8; --module-soft: rgba(37,99,168,0.12); }
+    .module-revoked { --module-color: var(--info); --module-soft: rgba(37,99,168,0.12); }
 
     .dashboard-modules {
       display: grid;
@@ -1244,7 +1275,7 @@
     }
 
     .dashboard-episode-note.is-balanced { background: rgba(39,113,58,0.08); color: var(--success); }
-    .dashboard-episode-note.is-diff { background: var(--warning-bg); color: #8a6508; }
+    .dashboard-episode-note.is-diff { background: var(--warning-bg); color: var(--warning-ink-deep); }
 
     .dashboard-bar-track {
       height: 10px;
@@ -1335,10 +1366,10 @@
 
     .dashboard-series-normal { background: #8b5a2b; }
     .dashboard-series-backup { background: #6b4c8a; }
-    .dashboard-series-revoked { background: #2563a8; }
+    .dashboard-series-revoked { background: var(--info); }
     .dashboard-series-body { background: var(--primary); }
     .dashboard-series-normal-encore { background: var(--success); }
-    .dashboard-series-revoked-encore { background: #2563a8; }
+    .dashboard-series-revoked-encore { background: var(--info); }
 
     .dashboard-empty-module {
       padding: 34px 16px;
@@ -2074,26 +2105,6 @@
       gap: 8px;
     }
 
-    .toast {
-      padding: 10px 20px;
-      border-radius: 4px;
-      color: var(--on-primary);
-      font-size: 13px;
-      font-weight: 500;
-      box-shadow: 0 4px 16px rgba(44,24,16,0.15);
-      animation: slideIn 0.3s ease;
-      max-width: 400px;
-    }
-
-    .toast.success { background: #2d6a6a; }
-    .toast.error { background: var(--danger); }
-    .toast.info { background: #9a7209; color: #fff; }
-
-    @keyframes slideIn {
-      from { transform: translateX(100%); opacity: 0; }
-      to { transform: translateX(0); opacity: 1; }
-    }
-
     /* Resize handle */
     .resize-handle {
       width: 3px;
@@ -2115,12 +2126,6 @@
       font-weight: 600;
     }
 
-    /* Scrollbar */
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: var(--surface-1); }
-    ::-webkit-scrollbar-thumb { background: var(--hairline-strong); border-radius: 3px; }
-    ::-webkit-scrollbar-thumb:hover { background: var(--ink-tertiary); }
-
     /* Image Preview */
     .image-preview { max-width: 100%; max-height: 600px; border-radius: 4px; border: 1px solid var(--hairline); box-shadow: 0 2px 8px rgba(44,24,16,0.1); }
 
@@ -2130,17 +2135,6 @@
     .modal p { color: var(--ink-muted); line-height: 1.6; }
 
     /* ===== 精修层 — 纸本与朱印 ===== */
-    :root {
-      --warning-bg: #fbf1d6;
-      --gold-soft: rgba(176,138,62,0.32);
-      --seal-ink: #fff8ec;
-      --shadow-sm: 0 1px 2px rgba(44,24,16,0.08);
-      --shadow-md: 0 6px 18px rgba(44,24,16,0.14);
-      --shadow-lg: 0 22px 56px rgba(44,24,16,0.24);
-      --ease-out: cubic-bezier(0.22, 0.8, 0.24, 1);
-      --focus-ring: 0 0 0 2px var(--canvas), 0 0 0 4px rgba(192,57,43,0.55);
-      --seal-font: 'STKaiti', 'KaiTi', 'FangSong', 'SimSun', serif;
-    }
 
     body {
       background:
@@ -2156,7 +2150,7 @@
     /* 卷首：朱线 + 金线双栏 */
     .header {
       position: relative;
-      background: linear-gradient(180deg, #f4efe4 0%, var(--surface-1) 100%);
+      background: linear-gradient(180deg, var(--header-top) 0%, var(--surface-1) 100%);
     }
 
     .header::after {
@@ -2223,16 +2217,16 @@
     .btn:active:not(:disabled) { transform: translateY(0) scale(0.97); }
 
     .btn-primary {
-      background: linear-gradient(180deg, #cc4536 0%, var(--primary) 100%);
+      background: linear-gradient(180deg, var(--primary-bright) 0%, var(--primary) 100%);
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), var(--shadow-sm);
     }
 
     .btn-primary:hover {
-      background: linear-gradient(180deg, #bd392b 0%, var(--primary-hover) 100%);
+      background: linear-gradient(180deg, var(--primary-bright-hover) 0%, var(--primary-hover) 100%);
       box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 6px 14px rgba(192,57,43,0.28);
     }
 
-    .btn-primary:active { background: #8b2820; }
+    .btn-primary:active { background: var(--primary-active); }
 
     .btn-icon:hover { background: var(--canvas); color: var(--primary); border-color: var(--primary-muted); }
 
@@ -2244,13 +2238,13 @@
     .toolbar {
       gap: 10px;
       padding: 12px 20px;
-      background: linear-gradient(180deg, var(--surface-1) 0%, #e9e3d6 100%);
+      background: linear-gradient(180deg, var(--surface-1) 0%, var(--surface-deep) 100%);
     }
 
     .toolbar > .btn { min-height: 38px; padding: 8px 18px; font-size: 13.5px; }
 
     /* 侧栏：卷目 */
-    .sidebar { background: linear-gradient(180deg, var(--surface-1) 0%, #e9e3d6 100%); }
+    .sidebar { background: linear-gradient(180deg, var(--surface-1) 0%, var(--surface-deep) 100%); }
 
     .sidebar-header {
       padding: 9px 10px 9px 16px;
@@ -2458,7 +2452,7 @@
 
     .modal {
       border-radius: 8px;
-      background: linear-gradient(180deg, #faf7f0 0%, var(--canvas) 100%);
+      background: linear-gradient(180deg, var(--panel-top) 0%, var(--canvas) 100%);
       box-shadow: var(--shadow-lg);
     }
 
@@ -2479,14 +2473,14 @@
     }
 
     .result-item { transition: background-color 0.15s; }
-    .result-item:hover { background: #f2ede2; }
+    .result-item:hover { background: var(--hover-warm); }
 
     .issue-details-tools { display: flex; justify-content: flex-end; padding: 6px 0; }
 
     .task-progress-bar { border-radius: 999px; }
     .task-progress-bar span {
       border-radius: 999px;
-      background: linear-gradient(90deg, var(--primary) 0%, #d9624f 50%, var(--primary) 100%);
+      background: linear-gradient(90deg, var(--primary) 0%, var(--primary-glow) 50%, var(--primary) 100%);
       background-size: 200% 100%;
       animation: progress-sheen 1.6s linear infinite;
     }
@@ -2503,12 +2497,15 @@
       display: flex;
       align-items: center;
       gap: 10px;
+      max-width: 400px;
       padding: 9px 16px 9px 10px;
       border: 1px solid var(--hairline);
       border-left: 3px solid var(--toast-accent);
       border-radius: 6px;
       background: rgba(250,247,240,0.97);
       color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
       box-shadow: var(--shadow-md);
       cursor: pointer;
       pointer-events: auto;
@@ -2517,7 +2514,7 @@
 
     .toast.success { --toast-accent: var(--success); }
     .toast.error { --toast-accent: var(--danger); }
-    .toast.info { --toast-accent: #9a7209; }
+    .toast.info { --toast-accent: var(--warning-ink); }
     .toast.leaving { animation: toast-out 0.26s ease forwards; }
 
     .toast-seal {
@@ -2615,7 +2612,7 @@
       padding: 10px 12px;
       border: 1px dashed var(--danger);
       border-radius: 6px;
-      background: #fbeeea;
+      background: var(--danger-bg);
       color: var(--ink);
       font-size: 12.5px;
       font-weight: 600;
@@ -2623,7 +2620,7 @@
       cursor: pointer;
     }
 
-    .confirm-ack.warning { border-color: #b8860b; background: var(--warning-bg); }
+    .confirm-ack.warning { border-color: var(--warning-hover); background: var(--warning-bg); }
     .confirm-ack input { width: 15px; height: 15px; margin-top: 3px; accent-color: var(--primary); cursor: pointer; }
 
     /* 操作日志 */
@@ -2932,12 +2929,222 @@
       .btn.is-busy > svg:first-child { animation: none !important; }
       .btn, .tree-label, .brand-seal, .icon-btn { transition: none; }
     }
+
+    /* ===== 组件补充：图标、占位、表单、引导 ===== */
+    .icon-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+    .icon { display: inline-block; width: 1.05em; height: 1.05em; flex: 0 0 auto; vertical-align: middle; }
+    [hidden] { display: none !important; }
+
+    .loading-lg { width: 24px; height: 24px; border-width: 2px; }
+    .placeholder-text { font-size: 13px; }
+    .placeholder-error { color: var(--danger); }
+
+    .welcome-copy-title { font-size: 15px; font-family: var(--font-serif); }
+    .welcome-copy-sub { font-size: 12px; }
+
+    .modal-footer { margin-top: 20px; text-align: right; }
+    .modal.modal-confirm { max-width: 440px; }
+    .modal.modal-confirm.modal-confirm-wide { max-width: 580px; }
+    .modal .confirm-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+    .modal h3.confirm-title { margin-bottom: 6px; font-size: 15px; }
+    .confirm-message { font-size: 13px; color: var(--ink); line-height: 1.7; white-space: pre-wrap; }
+    .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; padding-top: 12px; border-top: 1px solid var(--hairline); }
+    .confirm-actions .btn { min-width: 72px; justify-content: center; }
+
+    .form-hint { margin-bottom: 10px; }
+    .text-input {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid var(--hairline-strong);
+      border-radius: 4px;
+      background: var(--canvas);
+      color: var(--ink);
+      font-size: 13px;
+      font-family: var(--font-ui);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .text-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(192,57,43,0.12); }
+    .form-error { display: none; margin-top: 8px; color: var(--danger); font-size: 12px; line-height: 1.6; }
+    .form-error.show { display: block; }
+    .form-actions { display: flex; justify-content: flex-end; margin-top: 12px; }
+
+    .selection-actions { display: flex; justify-content: flex-end; }
+    .result-actions { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+    .result-notice { margin-bottom: 10px; }
+
+    /* 引导层 */
+    .guide-overlay { display: none; position: fixed; inset: 0; background: var(--canvas); z-index: 9999; font-family: var(--font-serif); }
+    .guide-inner { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; text-align: center; padding: 40px; }
+    .guide-logo { width: 56px; height: 56px; color: var(--primary); }
+    .guide-title { font-size: 28px; font-weight: 700; letter-spacing: 3px; color: var(--ink); margin: 20px 0 8px; }
+    .guide-status { font-size: 14px; color: var(--ink-subtle); margin-bottom: 30px; font-family: var(--font-ui); }
+    #guideActions, #guideRedirect { display: none; }
+    .guide-desc { font-size: 14px; color: var(--ink-muted); margin-bottom: 16px; line-height: 1.8; font-family: var(--font-ui); }
+    .guide-desc-sm { font-size: 13px; }
+    .guide-file-card { background: var(--surface-1); border: 1px solid var(--hairline); border-radius: 4px; padding: 20px 32px; margin-bottom: 20px; }
+    .guide-file-name { font-size: 16px; color: var(--primary); font-family: var(--font-ui); }
+    .guide-file-note { font-size: 12px; color: var(--ink-tertiary); margin-top: 8px; font-family: var(--font-ui); }
+    .guide-redirect-text { font-size: 14px; color: var(--success); font-family: var(--font-ui); }
+
+    /* 帮助文档 */
+    .guide-doc { line-height: 1.8; font-size: 13px; color: var(--ink); }
+    .guide-doc-title { font-family: var(--font-serif); font-size: 16px; margin: 16px 0 8px; padding-bottom: 8px; border-bottom: 1px solid var(--hairline); color: var(--primary); }
+    .guide-doc-title:first-child { margin-top: 0; }
+    .guide-doc-p { margin: 0 0 12px; color: var(--ink-muted); }
+    .guide-card { margin-bottom: 10px; padding: 10px 12px; background: var(--surface-1); border-radius: 4px; border-left: 3px solid var(--guide-accent, var(--ink-subtle)); }
+    .guide-card strong { color: var(--guide-accent, var(--ink)); }
+    .guide-card span { color: var(--ink-muted); }
+    .guide-card-info { --guide-accent: var(--info); }
+    .guide-card-warn { --guide-accent: var(--warning-hover); }
+    .guide-card-accent { --guide-accent: var(--image-badge); }
+    .guide-card-success { --guide-accent: var(--success); }
+    .guide-card-muted { --guide-accent: var(--ink-subtle); }
+
+    /* Word 搜索与视图 */
+    .word-search { padding: 8px 10px; border-bottom: 1px solid var(--hairline); }
+    .word-search-row { display: flex; align-items: center; gap: 4px; }
+    .word-search-row + .word-search-row { margin-top: 4px; }
+    .word-search-input { flex: 1; min-width: 0; padding: 4px 8px; border: 1px solid var(--hairline-strong); border-radius: 3px; font-size: 11px; outline: none; font-family: var(--font-ui); background: var(--canvas); color: var(--ink); }
+    .word-search-input:focus { border-color: var(--primary); }
+    .word-search-btn, .word-search-nav-btn { display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--hairline); background: var(--surface-2); border-radius: 3px; cursor: pointer; color: var(--ink-muted); font-family: var(--font-ui); }
+    .word-search-btn { padding: 3px 6px; font-size: 11px; }
+    .word-search-btn:hover, .word-search-nav-btn:hover { background: var(--surface-3); color: var(--ink); }
+    .word-search-nav-btn { padding: 1px 6px; font-size: 10px; }
+    .word-search-count { flex: 1; font-size: 10px; color: var(--ink-subtle); }
+
+    /* 日志预览搜索 */
+    .log-search-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .log-search-input { flex: 1; padding: 6px 10px; border: 1px solid var(--hairline-strong); border-radius: 4px; font-size: 12px; outline: none; font-family: var(--font-ui); background: var(--canvas); color: var(--ink); }
+    .log-search-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(192,57,43,0.12); }
+    .log-nav-btn { border: 1px solid var(--hairline); background: var(--surface-2); border-radius: 4px; padding: 2px 8px; cursor: pointer; font-size: 12px; color: var(--ink-muted); font-family: var(--font-ui); }
+    .log-nav-btn:hover { background: var(--surface-3); color: var(--ink); }
+    .log-preview { white-space: normal; padding: 16px; }
+    .word-render-error { padding: 24px; color: var(--danger); }
+
+    /* 搜索高亮 */
+    .word-search-hl { background: #fbbf24; color: #111; border-radius: 2px; padding: 0 1px; }
+    .word-search-hl.active { background: #f97316; font-weight: 700; }
+    .log-highlight { background: #fbbf24; color: #111; border-radius: 2px; padding: 0 1px; }
+    .log-highlight.active { background: #f97316; font-weight: 700; }
+
+    /* 特殊文件夹配色 */
+    button.sheet-tab { font-family: var(--font-ui); }
+    .tree-special-revoked { --tree-fill: #2563eb; --tree-stroke: #1d4ed8; --tree-accent: #2563eb; --tree-badge-bg: rgba(37,99,235,0.10); --tree-badge-border: rgba(37,99,235,0.20); }
+    .tree-special-backup { --tree-fill: #7c3aed; --tree-stroke: #6d28d9; --tree-accent: #7c3aed; --tree-badge-bg: rgba(124,58,237,0.10); --tree-badge-border: rgba(124,58,237,0.20); }
+    .tree-special-log { --tree-fill: #27713a; --tree-stroke: #1e5c2e; --tree-accent: #27713a; --tree-badge-bg: rgba(39,113,58,0.10); --tree-badge-border: rgba(39,113,58,0.20); }
+    .tree-name.tree-name-special { color: var(--tree-accent); }
+    .tree-badge { font-size: 10px; padding: 1px 5px; border-radius: 3px; margin-left: 4px; font-weight: 500; color: var(--tree-accent); background: var(--tree-badge-bg); border: 1px solid var(--tree-badge-border); }
+
+    /* ===== 交互状态与结构补充 ===== */
+    .tree-label { padding-left: calc(12px + var(--depth, 0) * 16px); }
+    .tree-empty-error { color: var(--danger); }
+    .loading-sm { width: 14px; height: 14px; border-width: 2px; }
+    .dashboard-episode-row .dashboard-bar-fill { background: var(--module-color); }
+    .log-file-arrow { color: var(--log-color); }
+
+    .confirm-seal.type-danger { background: var(--danger); }
+    .confirm-seal.type-warning { background: var(--warning-hover); }
+    .confirm-seal.type-info { background: var(--primary); }
+    .confirm-ok { border: none; color: #fff; }
+    .confirm-ok.type-danger { background: var(--danger); }
+    .confirm-ok.type-danger:hover { background: var(--danger-hover); }
+    .confirm-ok.type-warning { background: var(--warning-hover); }
+    .confirm-ok.type-warning:hover { background: var(--warning); }
+    .confirm-ok.type-info { background: var(--primary); color: var(--on-primary); }
+    .confirm-ok.type-info:hover { background: var(--primary-hover); }
+
+    /* ===== 状态与可访问性补充 ===== */
+    .btn:disabled, .icon-btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+    .icon-btn:disabled:hover { background: transparent; color: var(--ink-subtle); border-color: transparent; }
+    .btn:focus-visible, .icon-btn:focus-visible, .tree-label:focus-visible { outline: none; }
+
+    .preview-loading { justify-content: flex-start; padding-top: 48px; }
+    .skeleton-page { display: grid; gap: 14px; width: min(680px, 80%); margin-bottom: 18px; }
+    .skeleton-page span { height: 14px; border-radius: 999px; background: linear-gradient(90deg, var(--surface-2) 25%, var(--surface-1) 37%, var(--surface-2) 63%); background-size: 400% 100%; animation: skeleton-shimmer 1.4s ease infinite; }
+    .skeleton-page span:nth-child(1) { width: 62%; height: 20px; }
+    .skeleton-page span:nth-child(3) { width: 86%; }
+    .skeleton-page span:nth-child(4) { width: 72%; }
+    .skeleton-page span:nth-child(5) { width: 48%; }
+    @keyframes skeleton-shimmer { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+
+    .placeholder-icon { display: inline-flex; color: var(--danger); opacity: 0.72; }
+    .placeholder-icon .icon { width: 36px; height: 36px; opacity: 0.72; }
+    .btn-retry { margin-top: 4px; padding: 6px 16px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+      }
+      .skeleton-page span { animation: none; background: var(--surface-2); }
+    }
+
+    /* ===== 侧栏定位/排序 与 预览导航 ===== */
+    .tree-search { border-bottom: 0; padding-bottom: 6px; }
+    .tree-tools { display: flex; align-items: center; gap: 6px; padding: 0 10px 8px; border-bottom: 1px solid var(--hairline); }
+    .tree-jump-input {
+      flex: 1;
+      min-width: 0;
+      padding: 6px 8px;
+      border: 1px solid var(--hairline);
+      border-radius: 6px;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .tree-jump-input::placeholder { color: var(--ink-tertiary); }
+    .tree-jump-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(192,57,43,0.12); }
+    .tree-tool-btn {
+      flex: 0 0 auto;
+      padding: 6px 10px;
+      border: 1px solid var(--hairline);
+      border-radius: 6px;
+      background: var(--surface-1);
+      color: var(--ink-muted);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      cursor: pointer;
+      transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .tree-tool-btn:hover { background: var(--canvas); color: var(--primary); border-color: var(--primary-muted); }
+    .tree-tool-btn.active, .tree-tool-btn[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+    .tree-jump-hit { animation: tree-jump-pulse 1.6s var(--ease-out); }
+    @keyframes tree-jump-pulse {
+      0%, 55% { background: var(--warning-bg); box-shadow: inset 0 0 0 1px var(--warning); }
+      100% { background: transparent; box-shadow: none; }
+    }
+
+    .preview-nav { display: inline-flex; align-items: center; gap: 4px; }
+    .preview-nav-index { padding: 0 2px; color: var(--ink-subtle); font-size: 11px; white-space: nowrap; }
+    .preview-nav-btn { padding: 3px 8px; }
   </style>
 </head>
 <body>
+  <svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <symbol id="i-chart" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 16v-5"/><path d="M12 16V7"/><path d="M17 16v-3"/></g></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></g></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21h-4v-.1A1.7 1.7 0 0 0 8.6 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3v-4h.1A1.7 1.7 0 0 0 4.6 8.6a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3h4v.1A1.7 1.7 0 0 0 15.4 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9c.17.38.38.72.6 1 .3.36.7.58 1.1.6h.1v4h-.1a1.7 1.7 0 0 0-1.7 1.4z"/></g></symbol>
+    <symbol id="i-log" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></g></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></g></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></g></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="8.01"/><line x1="12" y1="12" x2="12" y2="16"/></g></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></g></symbol>
+    <symbol id="i-collapse" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="7 20 12 15 17 20"/><polyline points="7 4 12 9 17 4"/></g></symbol>
+    <symbol id="i-chevron-up" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></g></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></g></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></g></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></g></symbol>
+  </svg>
+
   <div class="header">
     <h1>
-      <button type="button" class="brand-trigger" id="brandMottoButton" onclick="openMottoOverlay()" aria-controls="mottoOverlay" aria-expanded="false" title="大明帝国">
+      <button type="button" class="brand-trigger" id="brandMottoButton" data-action="open-motto" aria-controls="mottoOverlay" aria-expanded="false" title="大明帝国">
         <span class="brand-seal" aria-hidden="true">明</span>
         <span>大明帝国<span class="brand-section"> · 文件管理</span></span>
       </button>
@@ -2945,30 +3152,30 @@
     <div class="header-actions">
       <span class="current-root-label" id="currentRootLabel" title="当前管理目录">正在读取目录...</span>
       <input type="hidden" id="rootPath">
-      <button class="btn btn-outline btn-icon" id="dashboardButton" onclick="showDashboard()" title="统计概览" aria-label="统计概览" aria-pressed="false">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 16v-5"/><path d="M12 16V7"/><path d="M17 16v-3"/></svg>
+      <button class="btn btn-outline btn-icon" id="dashboardButton" data-action="show-dashboard" title="统计概览" aria-label="统计概览" aria-pressed="false">
+        <svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg>
         <span class="header-action-text">统计</span>
       </button>
-      <button class="btn btn-outline btn-icon" id="refreshButton" onclick="refreshCurrentView()" title="刷新目录" aria-label="刷新目录">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      <button class="btn btn-outline btn-icon" id="refreshButton" data-action="refresh-view" title="刷新目录" aria-label="刷新目录">
+        <svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>
         <span class="header-action-text">刷新</span>
       </button>
-      <button class="btn btn-outline btn-icon" onclick="showRootSettings()" title="目录设置" aria-label="目录设置">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 .6 1.7 1.7 0 0 0-.4 1.1V21h-4v-.1A1.7 1.7 0 0 0 8.6 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-.6-1 1.7 1.7 0 0 0-1.1-.4H3v-4h.1A1.7 1.7 0 0 0 4.6 8.6a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-.6 1.7 1.7 0 0 0 .4-1.1V3h4v.1A1.7 1.7 0 0 0 15.4 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9c.17.38.38.72.6 1 .3.36.7.58 1.1.6h.1v4h-.1a1.7 1.7 0 0 0-1.7 1.4z"/></svg>
+      <button class="btn btn-outline btn-icon" data-action="root-settings" title="目录设置" aria-label="目录设置">
+        <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg>
         <span class="header-action-text">设置</span>
       </button>
-      <button class="btn btn-outline btn-icon" onclick="viewLogs()" title="操作日志" aria-label="操作日志">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      <button class="btn btn-outline btn-icon" data-action="view-logs" title="操作日志" aria-label="操作日志">
+        <svg class="icon" aria-hidden="true"><use href="#i-log"></use></svg>
         <span class="header-action-text">日志</span>
       </button>
-      <button class="btn btn-outline btn-icon" onclick="showGuide()" title="使用说明" aria-label="使用说明">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <button class="btn btn-outline btn-icon" data-action="show-guide" title="使用说明" aria-label="使用说明">
+        <svg class="icon" aria-hidden="true"><use href="#i-help"></use></svg>
         <span class="header-action-text">帮助</span>
       </button>
     </div>
   </div>
 
-  <div class="motto-overlay" id="mottoOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-label="知行合一" onclick="closeMottoOverlay(event)">
+  <div class="motto-overlay" id="mottoOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-label="知行合一" data-action="close-motto">
     <div id="overlayMottoMount"></div>
   </div>
 
@@ -2978,20 +3185,25 @@
         <span class="sidebar-title">卷 目</span>
         <span class="sidebar-header-actions">
           <span class="badge" id="fileCount">0 册</span>
-          <button type="button" class="icon-btn" onclick="collapseTree()" title="折叠全部文件夹" aria-label="折叠全部文件夹">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="7 20 12 15 17 20"/><polyline points="7 4 12 9 17 4"/></svg>
+          <button type="button" class="icon-btn" data-action="collapse-tree" title="折叠全部文件夹" aria-label="折叠全部文件夹">
+            <svg class="icon" aria-hidden="true"><use href="#i-collapse"></use></svg>
           </button>
         </span>
       </div>
       <div class="tree-search">
-        <svg class="tree-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <svg class="tree-search-icon" aria-hidden="true"><use href="#i-search"></use></svg>
         <input type="search" id="treeFilterInput" placeholder="筛选已加载的文件" aria-label="筛选已加载的文件" autocomplete="off">
         <span class="tree-search-meta" id="treeFilterMeta">Ctrl K</span>
       </div>
+      <div class="tree-tools">
+        <input type="text" id="treeJumpInput" class="tree-jump-input" placeholder="跳到集数 / 文件名" aria-label="快速定位目录项" autocomplete="off">
+        <button type="button" class="tree-tool-btn" data-action="tree-jump" title="跳到匹配的集数或文件名">定位</button>
+        <button type="button" class="tree-tool-btn" id="treeSortRecent" data-action="toggle-tree-sort" aria-pressed="false" title="按最近修改时间排序目录项">最近</button>
+      </div>
       <div class="tree-container" id="treeContainer" role="tree" aria-label="目录树">
         <div class="preview-placeholder">
-          <div class="loading" style="width:24px;height:24px;border-width:2px;"></div>
-          <span style="font-size:13px;">正在翻阅目录...</span>
+          <div class="loading loading-lg"></div>
+          <span class="placeholder-text">正在翻阅目录...</span>
         </div>
       </div>
     </div>
@@ -3000,18 +3212,18 @@
 
     <div class="content">
       <div class="toolbar">
-        <button class="btn btn-primary" id="btnMoveRevoked" onclick="moveRevokedFiles()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-          删除需要撤回的返场故事录音
-          <span class="btn-tip" data-tip="扫描文件名包含“撤回”的音频，确认后移动到撤回文件夹">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="8.01" stroke-linecap="round"/><line x1="12" y1="12" x2="12" y2="16"/></svg>
+        <button class="btn btn-primary" id="btnMoveRevoked" data-action="move-revoked">
+          <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+          整理撤回音频
+          <span class="btn-tip" data-tip="扫描文件名包含“撤回”的音频，确认后移动到撤回文件夹，完成后可一键撤回">
+            <svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>
           </span>
         </button>
-        <button class="btn btn-danger" id="btnProcessDocuments" onclick="processRevokedDocuments()">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          删除需要撤回的返场故事段落
-          <span class="btn-tip" data-tip="扫描 Word 文档，选择后删除命中段落及其后内容，并自动备份">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="8.01" stroke-linecap="round"/><line x1="12" y1="12" x2="12" y2="16"/></svg>
+        <button class="btn btn-danger" id="btnProcessDocuments" data-action="process-documents">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+          处理撤回文档
+          <span class="btn-tip" data-tip="扫描 Word 文档，勾选后删除命中段落及其后的内容，修改前自动备份并可恢复">
+            <svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>
           </span>
         </button>
         <span class="toolbar-note">所有批量操作都会先扫描并让你确认</span>
@@ -3020,9 +3232,9 @@
         <div class="preview-placeholder welcome-placeholder">
           <div class="welcome-motto-slot" id="welcomeMottoMount"></div>
           <div class="welcome-copy">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-            <span style="font-size:15px; font-family:'SimSun',serif;">点击左侧卷目，翻阅典籍</span>
-            <span style="font-size:12px;">支持 Word · Excel · 音频 · 文本 · 图片；<kbd>Ctrl</kbd> + <kbd>K</kbd> 筛选文件</span>
+            <svg class="icon" aria-hidden="true"><use href="#i-book"></use></svg>
+            <span class="welcome-copy-title">点击左侧卷目，翻阅典籍</span>
+            <span class="welcome-copy-sub">支持 Word · Excel · 音频 · 文本 · 图片；<kbd>Ctrl</kbd> + <kbd>K</kbd> 筛选文件</span>
           </div>
         </div>
       </div>
@@ -3030,30 +3242,30 @@
   </div>
 
   <!-- Result Modal -->
-  <div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
-    <div class="modal" id="modal">
+  <div class="modal-overlay" id="modalOverlay" data-action="close-modal">
+    <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1">
       <h3 id="modalTitle"></h3>
       <div id="modalContent"></div>
-      <div style="margin-top: 20px; text-align: right;">
-        <button class="btn btn-primary" onclick="closeModal()">关闭</button>
+      <div class="modal-footer">
+        <button class="btn btn-primary" data-action="close-modal">关闭</button>
       </div>
     </div>
   </div>
 
   <!-- Confirm Dialog -->
   <div class="modal-overlay" id="confirmOverlay">
-    <div class="modal" style="max-width:440px;">
-      <div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:16px;">
+    <div class="modal modal-confirm" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" tabindex="-1">
+      <div class="confirm-head">
         <div id="confirmIcon" class="confirm-seal" aria-hidden="true"></div>
         <div>
-          <h3 id="confirmTitle" style="margin-bottom:6px;font-size:15px;"></h3>
-          <div id="confirmMessage" style="font-size:13px;color:var(--ink);line-height:1.7;white-space:pre-wrap;"></div>
+          <h3 id="confirmTitle" class="confirm-title"></h3>
+          <div id="confirmMessage" class="confirm-message"></div>
         </div>
       </div>
       <div id="confirmExtra"></div>
-      <div style="display:flex;justify-content:flex-end;gap:8px;padding-top:12px;border-top:1px solid var(--hairline);">
-        <button class="btn btn-outline" id="confirmCancel" style="min-width:72px;justify-content:center;">取消</button>
-        <button class="btn" id="confirmOk" style="min-width:72px;"></button>
+      <div class="confirm-actions">
+        <button class="btn btn-outline confirm-cancel" id="confirmCancel">取消</button>
+        <button class="btn" id="confirmOk"></button>
       </div>
     </div>
   </div>
@@ -3066,34 +3278,32 @@
 
   <!-- Scroll Float Buttons -->
   <div class="scroll-float scroll-float-top" id="scrollFloatTop">
-    <button onclick="document.getElementById('previewArea').scrollTo({top:0,behavior:'smooth'})" title="回到顶部">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
+    <button type="button" data-action="preview-scroll-top" title="回到顶部" aria-label="回到顶部">
+      <svg class="icon" aria-hidden="true"><use href="#i-chevron-up"></use></svg>
     </button>
   </div>
   <div class="scroll-float scroll-float-bottom" id="scrollFloatBottom">
-    <button onclick="var el=document.getElementById('previewArea');el.scrollTo({top:el.scrollHeight,behavior:'smooth'})" title="到底部">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+    <button type="button" data-action="preview-scroll-bottom" title="到底部" aria-label="到底部">
+      <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
     </button>
   </div>
 
   <!-- 引导层：双击打开index.html时显示 -->
-  <div id="guideOverlay" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:var(--canvas); z-index:9999; font-family:'SimSun','SimSun',serif;">
-    <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; text-align:center; padding:40px;">
-      <svg viewBox="0 0 24 24" width="56" height="56" fill="none" stroke="var(--primary)" stroke-width="1.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-      <h1 style="font-size:28px; font-weight:700; letter-spacing:3px; color:var(--ink); margin:20px 0 8px;">大明帝国 · 文件管理</h1>
-      <p id="guideStatus" style="font-size:14px; color:var(--ink-subtle); margin-bottom:30px; font-family:'Microsoft YaHei',sans-serif;">正在检测服务状态...</p>
-      <div id="guideActions" style="display:none;">
-        <p style="font-size:14px; color:var(--ink-muted); margin-bottom:16px; line-height:1.8; font-family:'Microsoft YaHei',sans-serif;">
-          服务未启动，请先双击以下文件启动服务：
-        </p>
-        <div style="background:var(--surface-1); border:1px solid var(--hairline); border-radius:4px; padding:20px 32px; margin-bottom:20px;">
-          <code style="font-size:16px; color:var(--primary); font-family:'Microsoft YaHei',monospace;">启动文件管理系统.vbs</code>
-          <p style="font-size:12px; color:var(--ink-tertiary); margin-top:8px; font-family:'Microsoft YaHei',sans-serif;">启动后浏览器会自动打开</p>
+  <div id="guideOverlay" class="guide-overlay">
+    <div class="guide-inner">
+      <svg class="guide-logo icon" aria-hidden="true"><use href="#i-book"></use></svg>
+      <h1 class="guide-title">大明帝国 · 文件管理</h1>
+      <p id="guideStatus" class="guide-status">正在检测服务状态...</p>
+      <div id="guideActions">
+        <p class="guide-desc">服务未启动，请先双击以下文件启动服务：</p>
+        <div class="guide-file-card">
+          <code class="guide-file-name">启动文件管理系统.vbs</code>
+          <p class="guide-file-note">启动后浏览器会自动打开</p>
         </div>
-        <p style="font-size:13px;color:var(--ink-muted);font-family:'Microsoft YaHei',sans-serif;">启动脚本会自动打开程序实际使用的地址。</p>
+        <p class="guide-desc guide-desc-sm">启动脚本会自动打开程序实际使用的地址。</p>
       </div>
-      <div id="guideRedirect" style="display:none;">
-        <p style="font-size:14px; color:var(--success); font-family:'Microsoft YaHei',sans-serif;">服务运行中，正在跳转...</p>
+      <div id="guideRedirect">
+        <p class="guide-redirect-text">服务运行中，正在跳转...</p>
       </div>
     </div>
   </div>
@@ -3125,6 +3335,14 @@
     let dashboardActiveModule = 'normal';
     let currentContentView = 'placeholder';
     let currentPreviewPath = '';
+    let lastPreviewRequest = null;
+    let currentPreviewNeighbors = null;
+    let documentListReturn = null;
+    let documentScanMeta = null;
+    let treeSortMode = 'default';
+    let suppressTreeFocus = false;
+    let modalReturnFocus = null;
+    let confirmReturnFocus = null;
     let wordScrollListeners = [];
 
     function clearWordPreviewListeners() {
@@ -3243,12 +3461,11 @@
     function showRootSettings() {
       const saved = document.getElementById('rootPath').value.trim();
       showModal('目录设置', `
-        <p style="margin-bottom:10px;">留空将使用程序所在文件夹的上级目录。</p>
-        <input id="rootSettingsInput" type="text" value="${escapeHtml(saved).replace(/"/g, '&quot;')}" placeholder="输入 Windows 文件夹路径"
-          style="width:100%;padding:9px 10px;border:1px solid var(--hairline-strong);border-radius:4px;background:var(--canvas);color:var(--ink);font-size:13px;outline:none;">
-        <div id="rootSettingsError" style="display:none;margin-top:8px;color:var(--danger);font-size:12px;line-height:1.6;"></div>
-        <div style="display:flex;justify-content:flex-end;margin-top:12px;">
-          <button class="btn btn-primary" id="rootSettingsApply" onclick="applyRootSettings()">应用目录</button>
+        <p class="form-hint">留空将使用程序所在文件夹的上级目录。</p>
+        <input id="rootSettingsInput" class="text-input" type="text" value="${escapeHtml(saved)}" placeholder="输入 Windows 文件夹路径" autocomplete="off">
+        <div id="rootSettingsError" class="form-error" role="alert"></div>
+        <div class="form-actions">
+          <button class="btn btn-primary" id="rootSettingsApply" data-action="apply-root-settings">应用目录</button>
         </div>
       `);
       setTimeout(() => document.getElementById('rootSettingsInput')?.focus(), 0);
@@ -3264,7 +3481,7 @@
       const controller = new AbortController();
       activeRootSettingsController = controller;
       if (errorEl) {
-        errorEl.style.display = 'none';
+        errorEl.classList.remove('show');
         errorEl.textContent = '';
       }
       if (applyButton) {
@@ -3289,7 +3506,7 @@
         if (e.name === 'AbortError') return;
         if (errorEl) {
           errorEl.textContent = `无法使用该目录：${e.message}`;
-          errorEl.style.display = 'block';
+          errorEl.classList.add('show');
         }
       } finally {
         if (activeRootSettingsController === controller) activeRootSettingsController = null;
@@ -3303,16 +3520,16 @@
     // ===== Guide =====
     function showGuide() {
       const content = `
-        <div style="line-height:1.8;font-size:13px;color:var(--ink);">
-          <h3 style="font-family:'SimSun',serif;font-size:16px;margin:0 0 8px;padding-bottom:8px;border-bottom:1px solid var(--hairline);color:var(--primary);">一、系统介绍</h3>
-          <p style="margin:0 0 12px;color:var(--ink-muted);">
-            本系统是一个本地文件管理工具，用于浏览、预览和批量处理"大明帝国"项目中的文件。<br>
+        <div class="guide-doc">
+          <h3 class="guide-doc-title">一、系统介绍</h3>
+          <p class="guide-doc-p">
+            本系统是一个本地文件管理工具，用于浏览、预览和批量处理“大明帝国”项目中的文件。<br>
             主要针对<strong>返场故事撤回</strong>相关的文件操作场景，提供一站式的查找、移动、删除和备份功能。<br>
             系统基于 Node.js 运行在本地，所有操作均在本机完成，不涉及网络传输。
           </p>
 
-          <h3 style="font-family:'SimSun',serif;font-size:16px;margin:0 0 8px;padding-bottom:8px;border-bottom:1px solid var(--hairline);color:var(--primary);">二、使用方法</h3>
-          <p style="margin:0 0 4px;color:var(--ink-muted);">
+          <h3 class="guide-doc-title">二、使用方法</h3>
+          <p class="guide-doc-p">
             <strong>1. 启动</strong> — 双击 <code>启动文件管理系统.vbs</code>，浏览器自动打开。开发环境也可以使用 <code>start.bat</code>。<br>
             <strong>2. 选择目录</strong> — 默认管理程序所在文件夹的上级目录；需要切换范围时，从右上角目录设置修改。系统会自动记忆上次的目录。<br>
             <strong>3. 浏览文件</strong> — 左侧目录树点击文件夹展开，点击文件在右侧预览。<br>
@@ -3321,62 +3538,44 @@
             <strong>6. 查看日志</strong> — 每次操作自动记录日志，可通过右上角日志按钮查看。
           </p>
 
-          <h3 style="font-family:'SimSun',serif;font-size:16px;margin:16px 0 8px;padding-bottom:8px;border-bottom:1px solid var(--hairline);color:var(--primary);">三、功能详细说明</h3>
+          <h3 class="guide-doc-title">三、功能详细说明</h3>
 
-          <div style="margin-bottom:10px;padding:10px 12px;background:var(--surface-1);border-radius:4px;border-left:3px solid #2563eb;">
-            <strong style="color:#2563eb;">整理撤回音频</strong><br>
-            <span style="color:var(--ink-muted);">
-              扫描当前目录下所有文件，将文件名包含"撤回"的音频文件自动移动到"撤回文件夹"中。<br>
-              重名文件会自动添加编号后缀。操作完成后目录树自动刷新。
-            </span>
+          <div class="guide-card guide-card-info">
+            <strong>整理撤回音频</strong><br>
+            <span>扫描当前目录下所有文件，将文件名包含“撤回”的音频文件自动移动到“撤回文件夹”中。重名文件会自动添加编号后缀。操作完成后目录树自动刷新。</span>
           </div>
 
-          <div style="margin-bottom:10px;padding:10px 12px;background:var(--surface-1);border-radius:4px;border-left:3px solid #d4a017;">
-            <strong style="color:#d4a017;">处理撤回文档</strong><br>
-            <span style="color:var(--ink-muted);">
-              扫描所有 Word 文档（.docx），查找内容中同时包含"返场故事"和"撤回"关键词的段落。<br>
-              用户可以先勾选文件，再删除命中段落及其后的全部内容，原文件会自动备份。
-            </span>
+          <div class="guide-card guide-card-warn">
+            <strong>处理撤回文档</strong><br>
+            <span>扫描所有 Word 文档（.docx），查找内容中同时包含“返场故事”和“撤回”关键词的段落。用户可以先勾选文件，再删除命中段落及其后的全部内容，原文件会自动备份。</span>
           </div>
 
-          <div style="margin-bottom:10px;padding:10px 12px;background:var(--surface-1);border-radius:4px;border-left:3px solid #7c3aed;">
-            <strong style="color:#7c3aed;">安全修改与恢复</strong><br>
-            <span style="color:var(--ink-muted);">
-              对用户勾选的 Word 文档，删除从"返场故事+撤回"所在段落开始的所有后续内容。<br>
-              操作前原文件会自动备份到"备份文件夹"，完成后可以一键恢复。
-            </span>
+          <div class="guide-card guide-card-accent">
+            <strong>安全修改与恢复</strong><br>
+            <span>对用户勾选的 Word 文档，删除从“返场故事+撤回”所在段落开始的后续内容。操作前原文件会自动备份到“备份文件夹”，完成后可以一键恢复。</span>
           </div>
 
-          <div style="margin-bottom:10px;padding:10px 12px;background:var(--surface-1);border-radius:4px;border-left:3px solid #27713a;">
-            <strong style="color:#27713a;">📋 操作日志</strong><br>
-            <span style="color:var(--ink-muted);">
-              所有批量操作（移动、查找、删除）的执行结果会自动记录到"操作日志"文件夹中，按日期分文件存储。<br>
-              点击日志按钮可查看历史操作记录。
-            </span>
+          <div class="guide-card guide-card-success">
+            <strong>操作日志</strong><br>
+            <span>所有批量操作（移动、查找、删除）的执行结果会自动记录到“操作日志”文件夹中，按日期分文件存储。点击日志按钮可查看历史操作记录。</span>
           </div>
 
-          <div style="margin-bottom:10px;padding:10px 12px;background:var(--surface-1);border-radius:4px;border-left:3px solid #2563a8;">
-            <strong style="color:#2563a8;">统计概览</strong><br>
-            <span style="color:var(--ink-muted);">
-              只读扫描当前管理目录；顶部三张卡片同时对比正常、备份、撤回三个模块，点击卡片查看该模块的剧集记录和音频构成。<br>
-              扫描过程中可以取消；无法读取的路径会单独提示，不会修改任何文件。
-            </span>
+          <div class="guide-card guide-card-info">
+            <strong>统计概览</strong><br>
+            <span>只读扫描当前管理目录；顶部三张卡片同时对比正常、备份、撤回三个模块，点击卡片查看该模块的剧集记录和音频构成。扫描过程中可以取消；无法读取的路径会单独提示，不会修改任何文件。</span>
           </div>
 
-          <div style="margin-bottom:10px;padding:10px 12px;background:var(--surface-1);border-radius:4px;border-left:3px solid var(--ink-subtle);">
-            <strong>📄 文件预览</strong><br>
-            <span style="color:var(--ink-muted);">
-              支持 Word（.docx，原样+阅读双视图）、Excel（原样+阅读双视图，可筛选）、音频（可倍速）、文本/日志和图片预览；预览标题右侧可复制文件完整路径。<br>
-              Word 预览支持目录导航和 <kbd style="background:var(--surface-2);padding:1px 5px;border:1px solid var(--hairline);border-radius:2px;font-size:11px;">Ctrl+F</kbd> 内容搜索定位。
-            </span>
+          <div class="guide-card guide-card-muted">
+            <strong>文件预览</strong><br>
+            <span>支持 Word（.docx，原样+阅读双视图）、Excel（原样+阅读双视图，可筛选）、音频（可倍速）、文本/日志和图片预览；预览标题右侧可复制文件完整路径。Word 预览支持目录导航和 <kbd>Ctrl+F</kbd> 内容搜索定位。</span>
           </div>
 
-          <div style="padding:10px 12px;background:var(--surface-1);border-radius:4px;border-left:3px solid var(--ink-subtle);">
-            <strong>⌨️ 快捷键</strong><br>
-            <span style="color:var(--ink-muted);">
-              <kbd style="background:var(--surface-2);padding:1px 5px;border:1px solid var(--hairline);border-radius:2px;font-size:11px;">Esc</kbd> 关闭弹窗 / 取消确认 &nbsp;&nbsp;
-              <kbd style="background:var(--surface-2);padding:1px 5px;border:1px solid var(--hairline);border-radius:2px;font-size:11px;">Ctrl+F</kbd> 聚焦 Word 搜索框 &nbsp;&nbsp;
-              <kbd style="background:var(--surface-2);padding:1px 5px;border:1px solid var(--hairline);border-radius:2px;font-size:11px;">Enter</kbd> 执行搜索<br>
+          <div class="guide-card guide-card-muted">
+            <strong>快捷键</strong><br>
+            <span>
+              <kbd>Esc</kbd> 关闭弹窗 / 取消确认 &nbsp;&nbsp;
+              <kbd>Ctrl+F</kbd> 聚焦 Word 搜索框 &nbsp;&nbsp;
+              <kbd>Enter</kbd> 执行搜索<br>
               <kbd>Ctrl+K</kbd> / <kbd>/</kbd> 筛选左侧已加载的文件 &nbsp;&nbsp;
               <kbd>↑</kbd> <kbd>↓</kbd> 在目录树中移动 &nbsp;&nbsp;
               <kbd>←</kbd> <kbd>→</kbd> 折叠 / 展开文件夹 &nbsp;&nbsp;
@@ -3386,26 +3585,62 @@
           </div>
         </div>
       `;
-      showModal('📖 操作说明', content);
+      showModal('操作说明', content);
     }
 
     // ===== Modal =====
+    const FOCUSABLE_SELECTOR = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
+
+    function restoreFocus(target) {
+      if (target && target.isConnected && typeof target.focus === 'function') {
+        target.focus({ preventScroll: true });
+      }
+    }
+
+    function trapFocus(container, event) {
+      if (event.key !== 'Tab') return;
+      const items = [...container.querySelectorAll(FOCUSABLE_SELECTOR)].filter(el => el.offsetParent !== null);
+      if (items.length === 0) {
+        event.preventDefault();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && (document.activeElement === first || document.activeElement === container)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
     function showModal(title, content, { wide = false } = {}) {
-      document.getElementById('modal').classList.toggle('modal-wide', wide);
-      document.getElementById('modalTitle').innerHTML = title;
+      const overlay = document.getElementById('modalOverlay');
+      const modal = document.getElementById('modal');
+      if (!overlay.classList.contains('show')) modalReturnFocus = document.activeElement;
+      modal.classList.toggle('modal-wide', wide);
+      document.getElementById('modalTitle').textContent = title;
       document.getElementById('modalContent').innerHTML = content;
-      document.getElementById('modalOverlay').classList.add('show');
+      overlay.classList.add('show');
+      requestAnimationFrame(() => {
+        const target = modal.querySelector(FOCUSABLE_SELECTOR) || modal;
+        if (target && typeof target.focus === 'function') target.focus({ preventScroll: true });
+      });
     }
 
     function closeModal(e) {
-      if (!e || e.target === document.getElementById('modalOverlay')) {
+      const overlay = document.getElementById('modalOverlay');
+      if (!e || e.target === overlay) {
         if (activeScan) cancelActiveScan(false);
         if (activeRootSettingsController) {
           rootSettingsRequestId++;
           activeRootSettingsController.abort();
           activeRootSettingsController = null;
         }
-        document.getElementById('modalOverlay').classList.remove('show');
+        overlay.classList.remove('show');
+        restoreFocus(modalReturnFocus);
+        modalReturnFocus = null;
       }
     }
 
@@ -3422,13 +3657,14 @@
 
     function showConfirm({ title, message, type, okText, items = [], points = [], acknowledge = '', itemLabel = '文件' }) {
       return new Promise(resolve => {
-        const colors = {
-          danger:  { icon: '慎', iconBg: 'var(--danger)', btnBg: 'var(--danger)', btnColor: '#fff' },
-          warning: { icon: '慎', iconBg: '#b8860b', btnBg: '#b8860b', btnColor: '#fff' },
-          info:    { icon: '询', iconBg: 'var(--primary)', btnBg: 'var(--primary)', btnColor: 'var(--on-primary)' },
+        const palette = {
+          danger:  { icon: '慎', tone: 'danger' },
+          warning: { icon: '慎', tone: 'warning' },
+          info:    { icon: '询', tone: 'info' },
         };
-        const c = colors[type] || colors.info;
+        const c = palette[type] || palette.info;
         const overlay = document.getElementById('confirmOverlay');
+        const modalEl = document.getElementById('confirmModal');
         const iconEl = document.getElementById('confirmIcon');
         const titleEl = document.getElementById('confirmTitle');
         const msgEl = document.getElementById('confirmMessage');
@@ -3436,17 +3672,16 @@
         const cancelBtn = document.getElementById('confirmCancel');
 
         iconEl.textContent = c.icon;
-        iconEl.style.background = c.iconBg;
+        iconEl.className = `confirm-seal type-${c.tone}`;
         titleEl.textContent = title || '确认操作';
         msgEl.textContent = message || '';
         okBtn.textContent = okText || '确认';
-        okBtn.style.background = c.btnBg;
-        okBtn.style.color = c.btnColor;
-        okBtn.style.border = 'none';
+        okBtn.className = `btn confirm-ok type-${c.tone}`;
         const extraEl = document.getElementById('confirmExtra');
         const hasExtra = items.length > 0 || points.length > 0 || Boolean(acknowledge);
-        overlay.querySelector('.modal').style.maxWidth = hasExtra ? '580px' : '440px';
+        modalEl.classList.toggle('modal-confirm-wide', hasExtra);
         extraEl.innerHTML = renderConfirmExtra({ items, points, acknowledge, itemLabel, type });
+        confirmReturnFocus = document.activeElement;
         const ackInput = document.getElementById('confirmAck');
         okBtn.disabled = Boolean(ackInput);
         const onAck = () => { okBtn.disabled = !ackInput.checked; };
@@ -3457,6 +3692,8 @@
 
         function cleanup() {
           overlay.classList.remove('show');
+          restoreFocus(confirmReturnFocus);
+          confirmReturnFocus = null;
           okBtn.disabled = false;
           if (ackInput) ackInput.removeEventListener('change', onAck);
           okBtn.removeEventListener('click', onOk);
@@ -3474,47 +3711,162 @@
     }
 
     // ===== Tree =====
+    const ICONS = {
+      play: '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M8 5l8 7-8 7z"/></svg>',
+      folderDefault: '<svg viewBox="0 0 24 24" fill="var(--folder-icon)" stroke="var(--folder-open)" stroke-width="0.5"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>',
+      folderOpenDefault: '<svg viewBox="0 0 24 24" fill="var(--folder-open)" stroke="var(--folder-icon)" stroke-width="0.5"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>',
+      textFile: '<svg viewBox="0 0 24 24" fill="none" stroke="var(--text-badge)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>',
+      imageFile: '<svg viewBox="0 0 24 24" fill="none" stroke="var(--image-badge)" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>',
+      defaultFile: '<svg viewBox="0 0 24 24" fill="none" stroke="var(--ink-tertiary)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>'
+    };
+    const FILE_BADGES = {
+      '.docx': ['W', 'var(--word-badge)'],
+      '.doc': ['W', 'var(--word-badge)'],
+      '.pdf': ['PDF', 'var(--danger)'],
+      '.xlsx': ['X', 'var(--excel-badge)'],
+      '.xls': ['X', 'var(--excel-badge)']
+    };
+    const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg']);
+
     function getFileIcon(ext) {
-      const icons = {
-        '.docx': '<svg viewBox="0 0 24 24" fill="var(--word-badge)" stroke="none"><rect x="3" y="3" width="18" height="18" rx="3"/><text x="12" y="15" font-size="8" fill="white" text-anchor="middle" font-weight="bold">W</text></svg>',
-        '.doc': '<svg viewBox="0 0 24 24" fill="var(--word-badge)" stroke="none"><rect x="3" y="3" width="18" height="18" rx="3"/><text x="12" y="15" font-size="8" fill="white" text-anchor="middle" font-weight="bold">W</text></svg>',
-        '.xlsx': '<svg viewBox="0 0 24 24" fill="var(--excel-badge)" stroke="none"><rect x="3" y="3" width="18" height="18" rx="3"/><text x="12" y="15" font-size="8" fill="white" text-anchor="middle" font-weight="bold">X</text></svg>',
-        '.xls': '<svg viewBox="0 0 24 24" fill="var(--excel-badge)" stroke="none"><rect x="3" y="3" width="18" height="18" rx="3"/><text x="12" y="15" font-size="8" fill="white" text-anchor="middle" font-weight="bold">X</text></svg>',
-        '.pdf': '<svg viewBox="0 0 24 24" fill="var(--danger)" stroke="none"><rect x="3" y="3" width="18" height="18" rx="3"/><text x="12" y="15" font-size="7" fill="white" text-anchor="middle" font-weight="bold">PDF</text></svg>',
-        '.txt': '<svg viewBox="0 0 24 24" fill="none" stroke="var(--text-badge)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>',
-        '.png': '<svg viewBox="0 0 24 24" fill="none" stroke="var(--image-badge)" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>',
-        '.jpg': '<svg viewBox="0 0 24 24" fill="none" stroke="var(--image-badge)" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>',
-        '.jpeg': '<svg viewBox="0 0 24 24" fill="none" stroke="var(--image-badge)" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>',
-      };
-      return icons[ext] || '<svg viewBox="0 0 24 24" fill="none" stroke="var(--ink-tertiary)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
+      const badge = FILE_BADGES[ext];
+      if (badge) {
+        const [label, color] = badge;
+        const fontSize = label.length > 1 ? 7 : 8;
+        return `<svg viewBox="0 0 24 24" fill="${color}" stroke="none"><rect x="3" y="3" width="18" height="18" rx="3"/><text x="12" y="15" font-size="${fontSize}" fill="white" text-anchor="middle" font-weight="bold">${label}</text></svg>`;
+      }
+      if (IMAGE_EXTENSIONS.has(ext)) return ICONS.imageFile;
+      if (ext === '.txt') return ICONS.textFile;
+      return ICONS.defaultFile;
     }
 
-    const folderIcon = '<svg viewBox="0 0 24 24" fill="var(--folder-icon)" stroke="var(--folder-open)" stroke-width="0.5"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>';
-    const folderOpenIcon = '<svg viewBox="0 0 24 24" fill="var(--folder-open)" stroke="var(--folder-icon)" stroke-width="0.5"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>';
-
     const SPECIAL_FOLDERS = {
-      '撤回文件夹': {
-        color: '#2563eb',
-        icon: '<svg viewBox="0 0 24 24" fill="#2563eb" stroke="#1d4ed8" stroke-width="0.5"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>',
-        openIcon: '<svg viewBox="0 0 24 24" fill="#1d4ed8" stroke="#2563eb" stroke-width="0.5"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>',
-        badge: '撤回'
-      },
-      '备份文件夹': {
-        color: '#7c3aed',
-        icon: '<svg viewBox="0 0 24 24" fill="#7c3aed" stroke="#6d28d9" stroke-width="0.5"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>',
-        openIcon: '<svg viewBox="0 0 24 24" fill="#6d28d9" stroke="#7c3aed" stroke-width="0.5"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>',
-        badge: '备份'
-      },
-      '操作日志': {
-        color: '#27713a',
-        icon: '<svg viewBox="0 0 24 24" fill="#27713a" stroke="#1e5c2e" stroke-width="0.5"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>',
-        openIcon: '<svg viewBox="0 0 24 24" fill="#1e5c2e" stroke="#27713a" stroke-width="0.5"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>',
-        badge: '日志'
-      }
+      '撤回文件夹': { className: 'tree-special-revoked', badge: '撤回' },
+      '备份文件夹': { className: 'tree-special-backup', badge: '备份' },
+      '操作日志': { className: 'tree-special-log', badge: '日志' }
     };
+
+    function folderSvg(fill, stroke) {
+      return `<svg viewBox="0 0 24 24" fill="${fill}" stroke="${stroke}" stroke-width="0.5"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg>`;
+    }
+
+    function getFolderIcons(special) {
+      if (special) return { closed: folderSvg('var(--tree-fill)', 'var(--tree-stroke)'), open: folderSvg('var(--tree-stroke)', 'var(--tree-fill)') };
+      return { closed: ICONS.folderDefault, open: ICONS.folderOpenDefault };
+    }
+
+    // ===== 通用小工具 =====
+    function iconMarkup(name, extraClass = '') {
+      return `<svg class="icon${extraClass ? ' ' + extraClass : ''}" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
+    }
+
+    function loadingPlaceholder(text) {
+      return `<div class="preview-placeholder"><div class="loading loading-lg"></div><span class="placeholder-text">${escapeHtml(text)}</span></div>`;
+    }
+
+    function previewSkeleton(text) {
+      return `<div class="preview-placeholder preview-loading"><div class="skeleton-page" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div><span class="placeholder-text">${escapeHtml(text)}</span></div>`;
+    }
+
+    function errorPlaceholder(text, options = {}) {
+      const retry = options.retry ? '<button type="button" class="btn btn-outline btn-retry" data-action="retry-preview">重新加载</button>' : '';
+      return `<div class="preview-placeholder"><span class="placeholder-icon" aria-hidden="true">${iconMarkup('alert')}</span><span class="placeholder-text placeholder-error">${escapeHtml(text)}</span>${retry}</div>`;
+    }
+
+    const TOOLBAR_BUTTONS = {
+      moveRevoked: { icon: 'arrow-right', label: '整理撤回音频' },
+      processDocuments: { icon: 'search', label: '处理撤回文档' }
+    };
+
+    function setToolbarButton(btn, key) {
+      const config = TOOLBAR_BUTTONS[key];
+      if (!btn || !config) return;
+      btn.disabled = false;
+      btn.innerHTML = `${iconMarkup(config.icon)} ${config.label}`;
+    }
+
+    function setToolbarBusy(btn, label) {
+      if (!btn) return;
+      btn.disabled = true;
+      btn.innerHTML = `<span class="loading loading-sm"></span> ${label}`;
+    }
 
     function updateLoadedFileCount() {
       document.getElementById('fileCount').textContent = `已加载 ${totalFiles} 册`;
+    }
+
+    function sortTreeLevel(container) {
+      if (!container) return;
+      const items = [...container.children].filter(child => child.classList.contains('tree-item'));
+      if (items.length < 2) return;
+      const marker = [...container.children].find(child => !child.classList.contains('tree-item')) || null;
+      items.sort((left, right) => {
+        if (treeSortMode === 'recent') {
+          const leftTime = Number(left.querySelector(':scope > .tree-label')?.dataset.mtime) || 0;
+          const rightTime = Number(right.querySelector(':scope > .tree-label')?.dataset.mtime) || 0;
+          if (rightTime !== leftTime) return rightTime - leftTime;
+        }
+        return (Number(left.dataset.treeOrder) || 0) - (Number(right.dataset.treeOrder) || 0);
+      });
+      items.forEach(item => container.insertBefore(item, marker));
+    }
+
+    function toggleTreeSort() {
+      treeSortMode = treeSortMode === 'recent' ? 'default' : 'recent';
+      const button = document.getElementById('treeSortRecent');
+      if (button) {
+        button.classList.toggle('active', treeSortMode === 'recent');
+        button.setAttribute('aria-pressed', treeSortMode === 'recent' ? 'true' : 'false');
+      }
+      const container = document.getElementById('treeContainer');
+      [...container.querySelectorAll('.tree-children')].forEach(sortTreeLevel);
+      sortTreeLevel(container);
+      showToast(treeSortMode === 'recent' ? '已按最近修改时间排序' : '已恢复目录默认排序', 'info');
+    }
+
+    function jumpToTreeItem(query) {
+      const q = String(query == null ? '' : query).trim();
+      if (!q) return false;
+      const filterInput = document.getElementById('treeFilterInput');
+      if (treeFilterQuery) {
+        treeFilterQuery = '';
+        filterInput.value = '';
+        applyTreeFilter();
+      }
+      const container = document.getElementById('treeContainer');
+      const labels = [...container.querySelectorAll('.tree-label')];
+      const episodeMatch = q.match(/^第?\s*(\d+)\s*集?$/);
+      let target = null;
+      if (episodeMatch) {
+        const pattern = new RegExp(`第\\s*${episodeMatch[1]}\\s*集`);
+        target = labels.find(label => pattern.test(label.dataset.name || ''));
+      }
+      if (!target) {
+        const lower = q.toLowerCase();
+        target = labels.find(label => (label.dataset.name || '').toLowerCase().includes(lower));
+      }
+      if (!target) {
+        showToast(`未找到“${q}”，可先展开对应文件夹后重试`, 'info');
+        return false;
+      }
+      const closedAncestors = [];
+      let ancestor = target.closest('.tree-children');
+      while (ancestor) {
+        if (!ancestor.classList.contains('open')) closedAncestors.unshift(ancestor);
+        const parentItem = ancestor.parentElement;
+        ancestor = parentItem ? parentItem.closest('.tree-children') : null;
+      }
+      closedAncestors.forEach(children => {
+        const label = children.previousElementSibling;
+        if (label && label.dataset.type === 'directory' && !children.classList.contains('open')) label.click();
+      });
+      target.scrollIntoView({ block: 'center' });
+      target.classList.remove('tree-jump-hit');
+      void target.offsetWidth;
+      target.classList.add('tree-jump-hit');
+      setTimeout(() => target.classList.remove('tree-jump-hit'), 1700);
+      focusTreeLabel(target);
+      return true;
     }
 
     function renderTree(node, depth = 0) {
@@ -3523,30 +3875,34 @@
 
       const label = document.createElement('div');
       label.className = 'tree-label';
-      label.style.paddingLeft = (12 + depth * 16) + 'px';
+      label.style.setProperty('--depth', String(depth));
       label.tabIndex = depth === 0 ? 0 : -1;
       label.setAttribute('role', 'treeitem');
       label.dataset.type = node.type;
+      label.dataset.name = node.name;
+      label.dataset.fullPath = node.fullPath || '';
+      label.dataset.mtime = String(Number(node.mtimeMs) || 0);
       label.title = node.name;
 
       if (node.type === 'directory') {
         const toggle = document.createElement('span');
         toggle.className = 'tree-toggle';
-        toggle.innerHTML = '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M8 5l8 7-8 7z"/></svg>';
+        toggle.innerHTML = ICONS.play;
 
         const special = SPECIAL_FOLDERS[node.name];
-        const fIcon = special ? special.icon : folderIcon;
-        const fOpenIcon = special ? special.openIcon : folderOpenIcon;
+        if (special) label.classList.add(special.className);
+        const folderIcons = getFolderIcons(special);
+        const fIcon = folderIcons.closed;
+        const fOpenIcon = folderIcons.open;
 
         const icon = document.createElement('span');
         icon.className = 'tree-icon';
         icon.innerHTML = fIcon;
 
         const name = document.createElement('span');
-        name.className = 'tree-name';
+        name.className = special ? 'tree-name tree-name-special' : 'tree-name';
         name.textContent = node.name;
         name.dataset.name = node.name;
-        if (special) name.style.color = special.color;
 
         label.appendChild(toggle);
         label.appendChild(icon);
@@ -3554,7 +3910,7 @@
 
         if (special) {
           const badge = document.createElement('span');
-          badge.style.cssText = `font-size:10px;padding:1px 5px;border-radius:3px;margin-left:4px;background:${special.color}18;color:${special.color};border:1px solid ${special.color}30;font-weight:500;`;
+          badge.className = 'tree-badge';
           badge.textContent = special.badge;
           label.appendChild(badge);
         }
@@ -3578,7 +3934,14 @@
 
         function appendChildNodes(items) {
           removeStatusRows();
-          items.forEach(child => children.appendChild(renderTree(child, depth + 1)));
+          const existing = [...children.children].filter(child => child.classList.contains('tree-item'));
+          let nextOrder = existing.length ? Math.max(...existing.map(child => Number(child.dataset.treeOrder) || 0)) + 1 : 0;
+          items.forEach(child => {
+            const childItem = renderTree(child, depth + 1);
+            childItem.dataset.treeOrder = String(nextOrder++);
+            children.appendChild(childItem);
+          });
+          sortTreeLevel(children);
           if (treeFilterQuery) scheduleTreeFilter();
         }
 
@@ -3681,7 +4044,7 @@
               }
             } catch (e) {
               if (requestLoadId === treeLoadId && requestRoot === currentRoot && item.isConnected) {
-                children.innerHTML = `<div class="tree-empty" style="color:var(--danger);">读取失败：${escapeHtml(e.message)}</div>`;
+                children.innerHTML = `<div class="tree-empty tree-empty-error">读取失败：${escapeHtml(e.message)}</div>`;
               }
             } finally {
               node._loading = false;
@@ -3738,7 +4101,56 @@
       return String(value || '').replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase();
     }
 
-    function applyLoadedTree(data) {
+    function captureTreeState() {
+      const container = document.getElementById('treeContainer');
+      if (!container || !container.querySelector('.tree-item')) return null;
+      const rootItem = container.querySelector(':scope > .tree-item');
+      const rootLabel = rootItem ? rootItem.querySelector(':scope > .tree-label') : null;
+      const expandedPaths = [...container.querySelectorAll('.tree-children.open')]
+        .map(children => children.previousElementSibling)
+        .filter(label => label && label !== rootLabel && label.dataset.type === 'directory' && label.dataset.fullPath)
+        .map(label => label.dataset.fullPath);
+      return { expandedPaths, scrollTop: container.scrollTop };
+    }
+
+    function waitForTreeChildren(children, timeoutMs = 3000) {
+      return new Promise(resolve => {
+        const started = Date.now();
+        const timer = setInterval(() => {
+          const stillLoading = children && children.isConnected && children.querySelector(':scope > .tree-loading');
+          if (!stillLoading || Date.now() - started > timeoutMs) {
+            clearInterval(timer);
+            resolve();
+          }
+        }, 40);
+      });
+    }
+
+    async function restoreTreeState(options) {
+      if (!options || (!(options.expandedPaths && options.expandedPaths.length) && !Number.isFinite(options.scrollTop))) return;
+      const container = document.getElementById('treeContainer');
+      const isStale = () => options.loadId !== undefined && options.loadId !== treeLoadId;
+      const depthOf = value => String(value || '').split('/').filter(Boolean).length;
+      const paths = [...new Set(options.expandedPaths || [])].sort((a, b) => depthOf(a) - depthOf(b));
+      suppressTreeFocus = true;
+      try {
+        for (const path of paths) {
+          if (isStale()) return;
+          const label = [...container.querySelectorAll('.tree-label[data-type="directory"]')].find(el => el.dataset.fullPath === path);
+          if (!label) continue;
+          const children = label.nextElementSibling;
+          if (children && children.classList.contains('open')) continue;
+          label.click();
+          if (children) await waitForTreeChildren(children);
+        }
+        if (isStale()) return;
+        if (Number.isFinite(options.scrollTop)) container.scrollTop = options.scrollTop;
+      } finally {
+        suppressTreeFocus = false;
+      }
+    }
+
+    function applyLoadedTree(data, options = {}) {
       const rootChanged = currentRoot && pathKey(currentRoot) !== pathKey(data.root);
       if (rootChanged) {
         rootContextId++;
@@ -3763,20 +4175,27 @@
       activeLabel = null;
       const container = document.getElementById('treeContainer');
       container.innerHTML = '';
-      container.appendChild(renderTree(data.data));
+      const rootItem = renderTree(data.data);
+      rootItem.dataset.treeOrder = '0';
+      container.appendChild(rootItem);
+      sortTreeLevel(container);
       updateLoadedFileCount();
       if (treeFilterQuery) applyTreeFilter();
       if (Array.isArray(data.skipped) && data.skipped.length > 0) {
         showToast(`目录已加载，但有 ${data.skipped.length} 个项目无法读取`, 'info');
       }
+      if (options.expandedPaths || Number.isFinite(options.scrollTop)) {
+        restoreTreeState(options);
+      }
     }
 
     async function loadTree(options = {}) {
       const fallbackOnInvalid = Boolean(options && options.fallbackOnInvalid);
+      const previousTreeState = captureTreeState();
       const loadId = ++treeLoadId;
       const root = document.getElementById('rootPath').value.trim();
       const container = document.getElementById('treeContainer');
-      container.innerHTML = '<div class="preview-placeholder"><div class="loading" style="width:24px;height:24px;border-width:2px;"></div><span style="font-size:13px;">正在翻阅目录...</span></div>';
+      container.innerHTML = loadingPlaceholder('正在翻阅目录...');
 
       try {
         const url = root ? `/api/tree?root=${encodeURIComponent(root)}` : '/api/tree';
@@ -3791,16 +4210,16 @@
             showToast('保存的路径已失效，已切换到默认目录', 'info');
             return loadTree({ fallbackOnInvalid: false });
           }
-          container.innerHTML = `<div class="preview-placeholder"><span style="color:var(--danger);">错误: ${escapeHtml(data.error || '目录不可用')}</span></div>`;
+          container.innerHTML = errorPlaceholder(`错误: ${data.error || '目录不可用'}`);
           return false;
         }
 
-        applyLoadedTree(data);
+        applyLoadedTree(data, { ...(previousTreeState || {}), loadId });
         showToast(`已加载目录: ${data.root}`, 'success');
         return true;
       } catch (e) {
         if (loadId !== treeLoadId) return;
-        container.innerHTML = `<div class="preview-placeholder"><span style="color:var(--danger);">连接失败，请确保服务已启动</span></div>`;
+        container.innerHTML = errorPlaceholder('连接失败，请确保服务已启动');
         return false;
       }
     }
@@ -3928,7 +4347,7 @@
 
       container.addEventListener('click', (e) => {
         const label = e.target.closest && e.target.closest('.tree-label');
-        if (label) focusTreeLabel(label);
+        if (label && !suppressTreeFocus) focusTreeLabel(label);
       });
 
       container.addEventListener('keydown', (e) => {
@@ -3964,7 +4383,77 @@
     })();
 
     // ===== Preview =====
-    async function previewFile(fullPath, fileName) {
+    function fileNameFromPath(filePath) {
+      return String(filePath || '').split(/[\\/]/).pop() || '';
+    }
+
+    function getCandidateFileNeighbors(fullPath) {
+      const index = documentCandidates.findIndex(item => item.file === fullPath);
+      if (index < 0) return null;
+      const toEntry = item => ({ fullPath: item.file, name: fileNameFromPath(item.relativePath || item.file) });
+      return {
+        prev: index > 0 ? toEntry(documentCandidates[index - 1]) : null,
+        next: index < documentCandidates.length - 1 ? toEntry(documentCandidates[index + 1]) : null,
+        index,
+        total: documentCandidates.length,
+        source: 'candidates'
+      };
+    }
+
+    function getTreeFileNeighbors(fullPath) {
+      const container = document.getElementById('treeContainer');
+      const current = [...container.querySelectorAll('.tree-label[data-type="file"]')]
+        .find(label => label.dataset.fullPath === fullPath);
+      if (!current) return null;
+      const parent = current.closest('.tree-children') || container;
+      const siblings = [...parent.children]
+        .filter(item => item.classList && item.classList.contains('tree-item') && !item.classList.contains('filter-miss'))
+        .map(item => item.querySelector(':scope > .tree-label'))
+        .filter(label => label && label.dataset.type === 'file');
+      const index = siblings.indexOf(current);
+      if (index < 0) return null;
+      const toEntry = label => ({
+        fullPath: label.dataset.fullPath,
+        name: label.querySelector('.tree-name')?.dataset.name || label.dataset.name || ''
+      });
+      return {
+        prev: index > 0 ? toEntry(siblings[index - 1]) : null,
+        next: index < siblings.length - 1 ? toEntry(siblings[index + 1]) : null,
+        index,
+        total: siblings.length,
+        source: 'tree'
+      };
+    }
+
+    function computePreviewNeighbors(fullPath) {
+      if (documentListReturn) {
+        const candidateNeighbors = getCandidateFileNeighbors(fullPath);
+        if (candidateNeighbors) return candidateNeighbors;
+      }
+      return getTreeFileNeighbors(fullPath);
+    }
+
+    function clearDocumentListReturn() {
+      documentListReturn = null;
+      document.querySelectorAll('[data-action="back-to-doc-list"]').forEach(el => el.remove());
+      if (currentPreviewNeighbors && currentPreviewNeighbors.source === 'candidates') {
+        currentPreviewNeighbors = null;
+        document.querySelectorAll('.preview-nav').forEach(el => el.remove());
+      }
+    }
+
+    function navigatePreview(direction) {
+      if (!currentPreviewNeighbors) return;
+      const target = direction < 0 ? currentPreviewNeighbors.prev : currentPreviewNeighbors.next;
+      if (!target) return;
+      previewFile(target.fullPath, target.name, { fromDocumentList: Boolean(documentListReturn) });
+    }
+
+    async function previewFile(fullPath, fileName, options = {}) {
+      const fromDocumentList = Boolean(options.fromDocumentList);
+      if (!fromDocumentList) clearDocumentListReturn();
+      lastPreviewRequest = { fullPath, fileName, fromDocumentList };
+      currentPreviewNeighbors = computePreviewNeighbors(fullPath);
       const requestId = ++previewRequestId;
       const requestRootContextId = rootContextId;
       const requestRoot = currentRoot;
@@ -3978,7 +4467,7 @@
       const controller = new AbortController();
       activePreviewController = controller;
       const area = document.getElementById('previewArea');
-      area.innerHTML = '<div class="preview-placeholder"><div class="loading" style="width:24px;height:24px;border-width:2px;"></div><span style="font-size:13px;">正在展卷...</span></div>';
+      area.innerHTML = previewSkeleton('正在展卷...');
       _tocOriginalHtml = '';
       _tocReadingHtml = '';
       _tocReadingBuilt = false;
@@ -3995,7 +4484,7 @@
               : '当前未启用浏览器预览';
             area.innerHTML = renderPreviewTitle(data, fileName) + `<div class="result-item info"><div class="result-file">${noticeTitle}</div><div class="result-detail">${escapeHtml(data.error)}</div></div>`;
           } else {
-            area.innerHTML = `<div class="preview-placeholder"><span style="color:var(--danger);">${escapeHtml(data.error)}</span></div>`;
+            area.innerHTML = errorPlaceholder(data.error, { retry: true });
           }
           return;
         }
@@ -4004,22 +4493,22 @@
 
         if (data.type === 'excel') {
           html += `<div class="excel-view-bar">
-            <button class="excel-view-btn" id="btnExcelOriginal" onclick="switchExcelView('original')">📊 原样视图</button>
-            <button class="excel-view-btn active" id="btnExcelReading" onclick="switchExcelView('reading')">📖 阅读视图</button>
+            <button class="excel-view-btn" id="btnExcelOriginal" data-action="excel-view" data-view="original">原样视图</button>
+            <button class="excel-view-btn active" id="btnExcelReading" data-action="excel-view" data-view="reading">阅读视图</button>
           </div>`;
           const sheetNames = Object.keys(data.data);
           const styledData = data.styled || {};
           // Original view (styled tables)
-          html += `<div id="excelOriginalView" style="display:none">`;
+          html += `<div id="excelOriginalView" hidden>`;
           if (sheetNames.length > 1) {
             html += '<div class="sheet-tabs">';
             sheetNames.forEach((name, i) => {
-              html += `<div class="sheet-tab ${i === 0 ? 'active' : ''}" data-sheet-index="${i}" onclick="switchSheet(this, ${i}, 'excelOriginalView')">${escapeHtml(name)}</div>`;
+              html += `<button type="button" class="sheet-tab ${i === 0 ? 'active' : ''}" data-sheet-index="${i}" data-action="switch-sheet" data-index="${i}" data-parent="excelOriginalView">${escapeHtml(name)}</button>`;
             });
             html += '</div>';
           }
           sheetNames.forEach((name, i) => {
-            html += `<div class="sheet-content excel-original-view" data-sheet-index="${i}" style="${i > 0 ? 'display:none' : ''}">${styledData[name] || data.data[name]}</div>`;
+            html += `<div class="sheet-content excel-original-view" data-sheet-index="${i}" ${i > 0 ? 'hidden' : ''}>${styledData[name] || data.data[name]}</div>`;
           });
           html += `</div>`;
           // Reading view (plain tables)
@@ -4027,25 +4516,25 @@
           if (sheetNames.length > 1) {
             html += '<div class="sheet-tabs">';
             sheetNames.forEach((name, i) => {
-              html += `<div class="sheet-tab ${i === 0 ? 'active' : ''}" data-sheet-index="${i}" onclick="switchSheet(this, ${i}, 'excelReadingView')">${escapeHtml(name)}</div>`;
+              html += `<button type="button" class="sheet-tab ${i === 0 ? 'active' : ''}" data-sheet-index="${i}" data-action="switch-sheet" data-index="${i}" data-parent="excelReadingView">${escapeHtml(name)}</button>`;
             });
             html += '</div>';
           }
           sheetNames.forEach((name, i) => {
-            html += `<div class="sheet-content" data-sheet-index="${i}" style="${i > 0 ? 'display:none' : ''}">${data.data[name]}</div>`;
+            html += `<div class="sheet-content" data-sheet-index="${i}" ${i > 0 ? 'hidden' : ''}>${data.data[name]}</div>`;
           });
           html += `</div>`;
         } else if (data.type === 'word') {
-          html += `<div class="word-wrap"><div class="word-toc" id="wordToc"><div class="word-view-bar"><button class="word-view-btn active" id="btnViewOriginal" onclick="switchWordView('original')">📄 原样</button><button class="word-view-btn" id="btnViewReading" onclick="switchWordView('reading')">📖 阅读</button></div><div style="padding:8px 10px;border-bottom:1px solid var(--hairline);"><div style="display:flex;align-items:center;gap:4px;"><input type="text" id="wordSearchInput" placeholder="搜索内容..." onkeydown="if(event.key==='Enter'){searchWord(this.value)}" style="flex:1;padding:4px 8px;border:1px solid var(--hairline-strong);border-radius:3px;font-size:11px;outline:none;font-family:'Microsoft YaHei',sans-serif;min-width:0;"><button onclick="searchWord(document.getElementById('wordSearchInput').value)" style="border:1px solid var(--hairline);background:var(--surface-2);border-radius:3px;padding:3px 6px;cursor:pointer;font-size:11px;">🔍</button></div><div style="display:flex;align-items:center;gap:4px;margin-top:4px;"><span id="wordSearchCount" style="flex:1;font-size:10px;color:var(--ink-subtle);"></span><button onclick="wordSearchNav(-1)" style="border:1px solid var(--hairline);background:var(--surface-2);border-radius:3px;padding:1px 6px;cursor:pointer;font-size:10px;">▲</button><button onclick="wordSearchNav(1)" style="border:1px solid var(--hairline);background:var(--surface-2);border-radius:3px;padding:1px 6px;cursor:pointer;font-size:10px;">▼</button><button onclick="clearWordSearch(true)" style="border:1px solid var(--hairline);background:var(--surface-2);border-radius:3px;padding:1px 6px;cursor:pointer;font-size:10px;">✕</button></div></div><div class="word-toc-title">目 录</div><div id="wordTocLinks"></div></div><div id="wordOriginalView"><div class="word-preview-container" id="wordContainer"></div></div><div id="wordReadingView" style="display:none"><div class="word-reading-view" id="wordReadingBody">${sanitizePreviewHtml(data.html || '')}</div></div></div>`;
+          html += `<div class="word-wrap"><div class="word-toc" id="wordToc"><div class="word-view-bar"><button class="word-view-btn active" id="btnViewOriginal" data-action="word-view" data-view="original">原样</button><button class="word-view-btn" id="btnViewReading" data-action="word-view" data-view="reading">阅读</button></div><div class="word-search"><div class="word-search-row"><input type="text" id="wordSearchInput" class="word-search-input" placeholder="搜索内容..." autocomplete="off"><button type="button" class="word-search-btn" data-action="word-search" aria-label="搜索">${iconMarkup('search')}</button></div><div class="word-search-row"><span id="wordSearchCount" class="word-search-count"></span><button type="button" class="word-search-nav-btn" data-action="word-nav" data-dir="-1" aria-label="上一个">▲</button><button type="button" class="word-search-nav-btn" data-action="word-nav" data-dir="1" aria-label="下一个">▼</button><button type="button" class="word-search-nav-btn" data-action="word-clear" aria-label="清除搜索">✕</button></div></div><div class="word-toc-title">目 录</div><div id="wordTocLinks"></div></div><div id="wordOriginalView"><div class="word-preview-container" id="wordContainer"></div></div><div id="wordReadingView" hidden><div class="word-reading-view" id="wordReadingBody">${sanitizePreviewHtml(data.html || '')}</div></div></div>`;
         } else if (data.type === 'text') {
           if (data.fileName && data.fileName.endsWith('.log')) {
-            html += `<div style="margin-bottom:8px;display:flex;align-items:center;gap:8px;">
-              <input type="text" id="previewLogSearchInput" placeholder="搜索日志内容..." oninput="searchLog(this.value, 'logPreviewContent', 'previewLogSearchCount')" style="flex:1;padding:6px 10px;border:1px solid var(--hairline-strong);border-radius:4px;font-size:12px;outline:none;font-family:'Microsoft YaHei',sans-serif;">
-              <span id="previewLogSearchCount" style="font-size:11px;color:var(--ink-subtle);white-space:nowrap;"></span>
-              <button onclick="logSearchNav(-1)" style="border:1px solid var(--hairline);background:var(--surface-2);border-radius:4px;padding:2px 8px;cursor:pointer;font-size:12px;">▲</button>
-              <button onclick="logSearchNav(1)" style="border:1px solid var(--hairline);background:var(--surface-2);border-radius:4px;padding:2px 8px;cursor:pointer;font-size:12px;">▼</button>
+            html += `<div class="log-search-bar">
+              <input type="text" id="previewLogSearchInput" class="log-search-input" placeholder="搜索日志内容..." autocomplete="off">
+              <span id="previewLogSearchCount" class="log-search-count"></span>
+              <button type="button" class="log-nav-btn" data-action="log-nav" data-dir="-1" aria-label="上一个匹配">▲</button>
+              <button type="button" class="log-nav-btn" data-action="log-nav" data-dir="1" aria-label="下一个匹配">▼</button>
             </div>`;
-            html += `<div class="text-preview" id="logPreviewContent" style="white-space:normal;padding:16px;">${formatLogContent(data.data)}</div>`;
+            html += `<div class="text-preview log-preview" id="logPreviewContent">${formatLogContent(data.data)}</div>`;
           } else {
             html += `<div class="text-preview">${escapeHtml(data.data)}</div>`;
           }
@@ -4075,7 +4564,7 @@
             <div class="audio-preview-status" id="audioPreviewStatus" hidden></div>
           </div>`;
         } else if (data.type === 'image') {
-          html += `<img class="image-preview" src="${data.data}" alt="${data.fileName}">`;
+          html += `<img class="image-preview" src="${escapeHtml(data.data)}" alt="${escapeHtml(data.fileName || '')}">`;
         }
 
         area.innerHTML = html;
@@ -4088,7 +4577,7 @@
         }
       } catch (e) {
         if (e.name === 'AbortError' || requestId !== previewRequestId || requestRootContextId !== rootContextId || requestRoot !== currentRoot) return;
-        area.innerHTML = `<div class="preview-placeholder"><span style="color:var(--danger);">预览失败: ${escapeHtml(e.message)}</span></div>`;
+        area.innerHTML = errorPlaceholder(`预览失败: ${e.message}`, { retry: true });
       } finally {
         if (activePreviewController === controller) activePreviewController = null;
       }
@@ -4163,9 +4652,9 @@
       const parent = parentId ? document.getElementById(parentId) : document;
       parent.querySelectorAll('.sheet-tab').forEach(t => t.classList.remove('active'));
       tab.classList.add('active');
-      parent.querySelectorAll('.sheet-content').forEach(c => c.style.display = 'none');
-      const content = parent.querySelector(`.sheet-content[data-sheet-index="${sheetIndex}"]`);
-      if (content) content.style.display = '';
+      parent.querySelectorAll('.sheet-content').forEach(content => {
+        content.hidden = Number(content.dataset.sheetIndex) !== Number(sheetIndex);
+      });
     }
 
     function switchExcelView(view) {
@@ -4174,18 +4663,11 @@
       const btnO = document.getElementById('btnExcelOriginal');
       const btnR = document.getElementById('btnExcelReading');
       if (!original || !reading) return;
-
-      if (view === 'original') {
-        original.style.display = '';
-        reading.style.display = 'none';
-        btnO.classList.add('active');
-        btnR.classList.remove('active');
-      } else {
-        original.style.display = 'none';
-        reading.style.display = '';
-        btnO.classList.remove('active');
-        btnR.classList.add('active');
-      }
+      const showOriginal = view === 'original';
+      original.hidden = !showOriginal;
+      reading.hidden = showOriginal;
+      btnO.classList.toggle('active', showOriginal);
+      btnR.classList.toggle('active', !showOriginal);
     }
 
     // ===== Excel Column Filter (user-selectable filter row) =====
@@ -4478,7 +4960,7 @@
       if (!keyword || !keyword.trim()) return;
       const original = document.getElementById('wordOriginalView');
       const reading = document.getElementById('wordReadingView');
-      const container = (reading && reading.style.display !== 'none') ? document.getElementById('wordReadingBody') : document.getElementById('wordContainer');
+      const container = (reading && !reading.hidden) ? document.getElementById('wordReadingBody') : document.getElementById('wordContainer');
       if (!container) return;
       const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
       const nodes = [];
@@ -4495,7 +4977,6 @@
           if (idx > lastIdx) frag.appendChild(document.createTextNode(text.substring(lastIdx, idx)));
           const mark = document.createElement('mark');
           mark.className = 'word-search-hl';
-          mark.style.cssText = 'background:#fbbf24;color:#111;border-radius:2px;padding:0 1px;';
           mark.textContent = text.substring(idx, idx + keyword.length);
           frag.appendChild(mark);
           lastIdx = idx + keyword.length;
@@ -4522,8 +5003,7 @@
 
     function scrollToWordMatch(idx) {
       _wordSearchMatches.forEach((el, i) => {
-        el.style.background = i === idx ? '#f97316' : '#fbbf24';
-        el.style.fontWeight = i === idx ? '700' : '';
+        el.classList.toggle('active', i === idx);
       });
       _wordSearchMatches[idx].scrollIntoView({ behavior: 'smooth', block: 'center' });
       const countEl = document.getElementById('wordSearchCount');
@@ -4583,7 +5063,7 @@
         buildWordToc(container, serverHeadings, requestId);
       } catch(e) {
         if (requestId !== previewRequestId || !container.isConnected) return;
-        container.innerHTML = '<div style="padding:24px;color:var(--danger);">Word渲染失败: ' + escapeHtml(e.message) + '</div>';
+        container.innerHTML = '<div class="word-render-error">Word渲染失败: ' + escapeHtml(e.message) + '</div>';
       }
     }
 
@@ -4600,18 +5080,14 @@
       const btnR = document.getElementById('btnViewReading');
       const linksDiv = document.getElementById('wordTocLinks');
       if (!original || !reading) return;
-
-      if (view === 'original') {
-        original.style.display = '';
-        reading.style.display = 'none';
-        btnO.classList.add('active');
-        btnR.classList.remove('active');
+      const showOriginal = view === 'original';
+      original.hidden = !showOriginal;
+      reading.hidden = showOriginal;
+      btnO.classList.toggle('active', showOriginal);
+      btnR.classList.toggle('active', !showOriginal);
+      if (showOriginal) {
         if (linksDiv) { linksDiv.innerHTML = _tocOriginalHtml; bindTocClicks(linksDiv); }
       } else {
-        original.style.display = 'none';
-        reading.style.display = '';
-        btnO.classList.remove('active');
-        btnR.classList.add('active');
         if (!_tocReadingBuilt) { _tocReadingBuilt = true; buildReadingToc(); }
         if (linksDiv) { linksDiv.innerHTML = _tocReadingHtml; bindTocClicks(linksDiv); }
       }
@@ -4660,7 +5136,7 @@
         const handler = () => {
           if (requestId !== previewRequestId) return;
           const readingView = document.getElementById('wordReadingView');
-          if (!readingView || readingView.style.display === 'none') return;
+          if (!readingView || readingView.hidden) return;
           const linksDiv = document.getElementById('wordTocLinks');
           if (!linksDiv) return;
           let current = null;
@@ -4748,7 +5224,7 @@
         const handler = () => {
           if (requestId !== previewRequestId) return;
           const originalView = document.getElementById('wordOriginalView');
-          if (!originalView || originalView.style.display === 'none') return;
+          if (!originalView || originalView.hidden) return;
           const ld = document.getElementById('wordTocLinks');
           if (!ld) return;
           let current = null;
@@ -4764,13 +5240,12 @@
     }
 
     function escapeHtml(text) {
-      const div = document.createElement('div');
-      div.textContent = text == null ? '' : String(text);
-      return div.innerHTML;
-    }
-
-    function inlineJsString(value) {
-      return escapeHtml(JSON.stringify(String(value == null ? '' : value)));
+      return String(text == null ? '' : text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     function sanitizePreviewHtml(html) {
@@ -4904,7 +5379,7 @@
       return `<div class="dashboard-header">
         <div>
           <h2 class="dashboard-title">统计概览</h2>
-          <div class="dashboard-subtitle"><span class="dashboard-root" title="${escapeHtml(root).replace(/"/g, '&quot;')}">${escapeHtml(root)}</span>${meta ? `<span>${escapeHtml(meta)}</span>` : ''}</div>
+          <div class="dashboard-subtitle"><span class="dashboard-root" title="${escapeHtml(root)}">${escapeHtml(root)}</span>${meta ? `<span>${escapeHtml(meta)}</span>` : ''}</div>
         </div>
         ${actions ? `<div class="dashboard-actions">${actions}</div>` : ''}
       </div>`;
@@ -4913,7 +5388,7 @@
     function renderDashboardLoading(root) {
       const area = document.getElementById('previewArea');
       area.innerHTML = `<div class="dashboard">
-        ${renderDashboardHeader(root, '<button class="btn btn-danger" type="button" onclick="cancelDashboardScan()">取消统计</button>')}
+        ${renderDashboardHeader(root, '<button class="btn btn-danger" type="button" data-action="cancel-dashboard">取消统计</button>')}
         <div class="dashboard-loading-card" role="status">
           <span class="dashboard-loading-count" id="dashboardProgressCount">0</span>
           <span class="dashboard-loading-label">个文件已扫描 · 只读统计，不会修改文件</span>
@@ -4934,7 +5409,7 @@
     function renderDashboardState(title, detail) {
       const area = document.getElementById('previewArea');
       area.innerHTML = `<div class="dashboard">
-        ${renderDashboardHeader(currentRoot, '<button class="btn btn-primary" type="button" onclick="showDashboard()">重新统计</button>')}
+        ${renderDashboardHeader(currentRoot, '<button class="btn btn-primary" type="button" data-action="show-dashboard">重新统计</button>')}
         <div class="dashboard-empty-state"><div class="result-item info"><div class="result-file">${escapeHtml(title)}</div><div class="result-detail">${escapeHtml(detail)}</div></div></div>
       </div>`;
       area.scrollTop = 0;
@@ -4958,7 +5433,7 @@
       const cards = definitions.map(module => {
         const summary = modules[module.key] || {};
         const active = module.key === activeModule;
-        return `<button class="dashboard-module module-${module.key}${active ? ' active' : ''}" id="dashboardTab-${module.key}" type="button" role="tab" tabindex="${active ? 0 : -1}" aria-selected="${active}" aria-controls="dashboardViewPanel" onclick="switchDashboardModule('${module.key}')">
+        return `<button class="dashboard-module module-${module.key}${active ? ' active' : ''}" id="dashboardTab-${module.key}" type="button" role="tab" tabindex="${active ? 0 : -1}" aria-selected="${active}" aria-controls="dashboardViewPanel" data-action="switch-module" data-module="${module.key}">
           <span class="dashboard-module-head"><span>${module.label}</span><span class="dashboard-module-share">${share(module.key).toFixed(1)}%</span></span>
           <span class="dashboard-module-value"><strong>${dashboardCount(summary.files)}</strong><span>个文件</span></span>
           <span class="dashboard-module-meta">
@@ -4970,7 +5445,7 @@
       }).join('');
       return `<div class="dashboard-caption"><h3>模块分布</h3><span>共 ${totalFiles} 个文件 · 点击模块查看明细</span></div>
         <div class="dashboard-distribution" role="img" aria-label="${escapeHtml(definitions.map(module => `${module.label} ${share(module.key).toFixed(1)}%`).join('，'))}">${distribution}</div>
-        <div class="dashboard-modules" role="tablist" aria-label="统计模块" onkeydown="dashboardTabKey(event)">${cards}</div>`;
+        <div class="dashboard-modules" role="tablist" aria-label="统计模块">${cards}</div>`;
     }
 
     function dashboardTabKey(event) {
@@ -4996,7 +5471,7 @@
       const maximum = Math.max(1, folders, documents);
       const row = (label, value) => `<div class="dashboard-episode-row">
         <span class="dashboard-episode-label">${label}</span>
-        <div class="dashboard-bar-track" role="img" aria-label="${escapeHtml(`${label} ${value} 个`)}"><span class="dashboard-bar-fill" style="width:${dashboardBarWidth(value, maximum)}%;background:var(--module-color)"></span></div>
+        <div class="dashboard-bar-track" role="img" aria-label="${escapeHtml(`${label} ${value} 个`)}"><span class="dashboard-bar-fill" style="width:${dashboardBarWidth(value, maximum)}%"></span></div>
         <span class="dashboard-episode-value">${value}</span>
       </div>`;
       let note = { cls: '', text: '没有名称含“第N集”的文件夹或 Word 文档。' };
@@ -5078,7 +5553,7 @@
       const generatedAt = formatFileTime(data.generatedAt) || '刚刚';
       const excluded = dashboardCount(data.excludedDirectories);
       const scanMeta = `共读取 ${dashboardCount(data.scannedFiles)} 个文件、${dashboardCount(data.scannedDirectories)} 个目录${excluded > 0 ? `，忽略 ${excluded} 个程序、日志或目录联接` : ''}`;
-      const actions = '<button class="btn btn-outline" type="button" onclick="showDashboard()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>重新统计</button>';
+      const actions = `<button class="btn btn-outline" type="button" data-action="show-dashboard">${iconMarkup('refresh')}重新统计</button>`;
       const panelBody = moduleFiles === 0
         ? `<div class="dashboard-empty-module"><strong>${activeDefinition.label}暂无文件</strong>${escapeHtml(activeDefinition.empty)}</div>`
         : `<div class="dashboard-panel-grid">
@@ -5156,9 +5631,15 @@
       if (Number.isFinite(data.size)) parts.push(formatFileSize(data.size));
       const time = formatFileTime(data.mtime);
       if (time) parts.push(`修改于 ${time}`);
-      const copyButton = currentPreviewPath ? '<button type="button" class="btn btn-outline btn-xs" onclick="copyText(currentPreviewPath, \'文件路径已复制\')" title="复制完整路径">复制路径</button>' : '';
-      return `<div class="preview-title"><span class="preview-title-name">${escapeHtml(data.fileName || fallbackName || '')}</span><span class="preview-title-side"><span class="preview-title-meta">${escapeHtml(parts.join(' · '))}</span>${copyButton}</span></div>`;
+      const copyButton = currentPreviewPath ? '<button type="button" class="btn btn-outline btn-xs" data-action="copy-path" title="复制完整路径">复制路径</button>' : '';
+      const backButton = documentListReturn ? '<button type="button" class="btn btn-outline btn-xs" data-action="back-to-doc-list" title="返回待处理的文档清单">返回清单</button>' : '';
+      const neighbors = currentPreviewNeighbors;
+      const nav = neighbors && neighbors.total > 1
+        ? `<span class="preview-nav"><span class="preview-nav-index">${neighbors.index + 1} / ${neighbors.total}</span><button type="button" class="btn btn-outline btn-xs preview-nav-btn" data-action="preview-prev" title="${neighbors.prev ? `上一个：${escapeHtml(neighbors.prev.name)}` : '没有上一个文件'}" aria-label="上一个文件" ${neighbors.prev ? '' : 'disabled'}>上一个</button><button type="button" class="btn btn-outline btn-xs preview-nav-btn" data-action="preview-next" title="${neighbors.next ? `下一个：${escapeHtml(neighbors.next.name)}` : '没有下一个文件'}" aria-label="下一个文件" ${neighbors.next ? '' : 'disabled'}>下一个</button></span>`
+        : '';
+      return `<div class="preview-title"><span class="preview-title-name">${escapeHtml(data.fileName || fallbackName || '')}</span><span class="preview-title-side">${nav}${backButton}<span class="preview-title-meta">${escapeHtml(parts.join(' · '))}</span>${copyButton}</span></div>`;
     }
+
 
     function renderResultSummary(summary = {}) {
       const success = Number(summary.success) || 0;
@@ -5177,7 +5658,7 @@
       errors.forEach(item => items.push({ kind: '失败', file: item.file || item.path || '', detail: item.error || item.reason || '未知错误' }));
       if (items.length === 0) return '';
       const rows = items.map(item => `<div class="issue-row"><strong>${escapeHtml(item.kind)}</strong> · ${escapeHtml(item.file)}<br>${escapeHtml(item.detail)}</div>`).join('');
-      return `<details class="issue-details" ${errors.length > 0 ? 'open' : ''}><summary>查看异常详情（${items.length} 项）</summary><div class="issue-details-body"><div class="issue-details-tools"><button type="button" class="btn btn-outline btn-xs" onclick="copyIssueDetails(this)">复制异常信息</button></div>${rows}</div></details>`;
+      return `<details class="issue-details" ${errors.length > 0 ? 'open' : ''}><summary>查看异常详情（${items.length} 项）</summary><div class="issue-details-body"><div class="issue-details-tools"><button type="button" class="btn btn-outline btn-xs" data-action="copy-issues">复制异常信息</button></div>${rows}</div></details>`;
     }
 
     function renderScanSummary({ totalScanned = 0, found = 0, skipped = [], errors = [], unit = '个文件' }) {
@@ -5189,7 +5670,7 @@
         <div id="taskProgressText">${escapeHtml(message)}</div>
         <div class="task-progress-bar indeterminate" id="taskProgressBarTrack"><span id="taskProgressBar"></span></div>
         <div id="taskProgressFile" class="task-current-file"></div>
-        ${cancellable ? '<div class="task-progress-actions"><button class="btn btn-danger" type="button" onclick="cancelActiveScan()">取消扫描</button></div>' : ''}
+        ${cancellable ? '<div class="task-progress-actions"><button class="btn btn-danger" type="button" data-action="cancel-scan">取消扫描</button></div>' : ''}
       </div>`);
     }
 
@@ -5304,10 +5785,10 @@
       const btn = document.getElementById('btnMoveRevoked');
       const resetButton = () => {
         btn.disabled = false;
-        btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg> 删除需要撤回的返场故事录音';
+        setToolbarButton(btn, 'moveRevoked');
       };
       btn.disabled = true;
-      btn.innerHTML = '<div class="loading"></div> 扫描中...';
+      setToolbarBusy(btn, '扫描中...');
       const scan = beginCancellableScan('扫描撤回音频', '正在查找文件名包含“撤回”的音频', resetButton);
       ssePost('/api/scan-revoked-audio', { root: currentRoot }, {
         signal: scan.controller.signal,
@@ -5324,11 +5805,11 @@
             showModal('整理撤回音频', scanSummary + '<div class="result-item info"><div class="result-file">没有找到文件名包含“撤回”的音频文件</div><div class="result-detail">当前没有可选项，无需进行整理。</div></div>');
             return;
           }
-          let content = scanSummary + `<div class="selection-toolbar"><span class="selection-summary" id="audioSelectionSummary">已选择 ${audioCandidates.length} / ${audioCandidates.length} 个音频</span><div class="selection-toolbar-actions"><button id="audioSelectAllButton" class="btn" type="button" onclick="setSelection('audio-select', true, updateAudioSelection)" disabled>全选</button><button id="audioClearAllButton" class="btn" type="button" onclick="setSelection('audio-select', false, updateAudioSelection)">取消全选</button></div></div><div class="selection-list">`;
+          let content = scanSummary + `<div class="selection-toolbar"><span class="selection-summary" id="audioSelectionSummary">已选择 ${audioCandidates.length} / ${audioCandidates.length} 个音频</span><div class="selection-toolbar-actions"><button id="audioSelectAllButton" class="btn" type="button" data-action="select-all-audio" disabled>全选</button><button id="audioClearAllButton" class="btn" type="button" data-action="clear-all-audio">取消全选</button></div></div><div class="selection-list">`;
           audioCandidates.forEach((item, index) => {
-            content += `<label class="selection-row"><input class="audio-select" type="checkbox" value="${index}" checked onchange="updateAudioSelection()"><span><span class="selection-file">${escapeHtml(item.relativePath)}</span><span class="selection-detail">${formatFileSize(item.size)} · 修改于 ${escapeHtml(formatFileTime(item.mtime))}</span></span></label>`;
+            content += `<label class="selection-row"><input class="audio-select" type="checkbox" value="${index}" checked><span><span class="selection-file">${escapeHtml(item.relativePath)}</span><span class="selection-detail">${formatFileSize(item.size)} · 修改于 ${escapeHtml(formatFileTime(item.mtime))}</span></span></label>`;
           });
-          content += `</div><div style="display:flex;justify-content:flex-end;"><button id="audioActionButton" class="btn btn-primary" onclick="executeSelectedAudio()">移动选中的 ${audioCandidates.length} 个音频</button></div>`;
+          content += `</div><div class="selection-actions"><button id="audioActionButton" class="btn btn-primary" data-action="execute-audio">移动选中的 ${audioCandidates.length} 个音频</button></div>`;
           showModal('选择要整理的撤回音频', content);
           updateAudioSelection();
         },
@@ -5363,19 +5844,19 @@
       closeModal();
       const btn = document.getElementById('btnMoveRevoked');
       btn.disabled = true;
-      btn.innerHTML = '<div class="loading"></div> 整理中...';
+      setToolbarBusy(btn, '整理中...');
       showTaskProgress('整理撤回音频');
       ssePost('/api/move-revoked', { root: currentRoot, items }, {
         onProgress(msg) { updateTaskProgress(msg.current, msg.total, msg.file, '移动中'); },
         onDone(data) {
           btn.disabled = false;
-          btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg> 删除需要撤回的返场故事录音';
+          setToolbarButton(btn, 'moveRevoked');
           if (!data.success) return showTaskError('整理撤回音频失败', data.error || '服务器未能完成操作');
           const skipped = Array.isArray(data.skipped) ? data.skipped : [];
           const errors = Array.isArray(data.errors) ? data.errors : [];
           const warnings = Array.isArray(data.warnings) ? data.warnings : [];
           let content = renderResultSummary(data.summary);
-          if (data.restorable) content += `<div style="display:flex;justify-content:flex-end;margin-bottom:12px;"><button class="btn btn-primary" onclick="restoreTask('${data.taskId}', 'move-audio')">撤回本次整理</button></div>`;
+          if (data.restorable) content += `<div class="result-actions"><button class="btn btn-primary" data-action="restore-task" data-task-id="${escapeHtml(data.taskId)}" data-task-type="move-audio">撤回本次整理</button></div>`;
           content += `<p>音频目标位置：<code>${escapeHtml(data.targetDir)}</code></p>`;
           data.moved.forEach(item => { content += `<div class="result-item success"><div class="result-file">${escapeHtml(item.from.split('/').pop())}</div><div class="result-detail">已移动到：${escapeHtml(item.to)}</div></div>`; });
           skipped.forEach(item => { content += `<div class="result-item info"><div class="result-file">${escapeHtml(item.file)}</div><div class="result-detail">已跳过：${escapeHtml(item.reason)}</div></div>`; });
@@ -5386,7 +5867,7 @@
         },
         onError(e) {
           btn.disabled = false;
-          btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg> 删除需要撤回的返场故事录音';
+          setToolbarButton(btn, 'moveRevoked');
           showTaskError('整理撤回音频失败', e.message);
         }
       });
@@ -5394,13 +5875,14 @@
 
     // ===== Button 2: Scan and process revoked documents =====
     function processRevokedDocuments() {
+      clearDocumentListReturn();
       const btn = document.getElementById('btnProcessDocuments');
       const resetButton = () => {
         btn.disabled = false;
-        btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> 删除需要撤回的返场故事段落';
+        setToolbarButton(btn, 'processDocuments');
       };
       btn.disabled = true;
-      btn.innerHTML = '<div class="loading"></div> 扫描中...';
+      setToolbarBusy(btn, '扫描中...');
       const scan = beginCancellableScan('扫描撤回文档', '正在查找同时包含“返场故事”和“撤回”的 Word 段落', resetButton);
       ssePost('/api/find-keywords', { root: currentRoot }, {
         signal: scan.controller.signal,
@@ -5412,21 +5894,13 @@
           const skipped = Array.isArray(data.skipped) ? data.skipped : [];
           const errors = Array.isArray(data.errors) ? data.errors : [];
           documentCandidates = Array.isArray(data.data) ? data.data : [];
-          const scanSummary = renderScanSummary({ totalScanned: data.totalScanned, found: documentCandidates.length, skipped, errors, unit: '个 Word 文档' });
+          documentScanMeta = { totalScanned: data.totalScanned, skipped, errors };
           if (documentCandidates.length === 0) {
+            const scanSummary = renderScanSummary({ totalScanned: data.totalScanned, found: 0, skipped, errors, unit: '个 Word 文档' });
             showModal('处理撤回文档', scanSummary + '<div class="result-item info"><div class="result-file">没有找到匹配段落</div><div class="result-detail">当前没有可选项，无需进行处理。</div></div>');
             return;
           }
-          let content = scanSummary + `<div class="danger-note">删除范围：从命中“返场故事 + 撤回”的段落开始，删除该段及其后的全部内容。原文件会先备份。</div><div class="selection-toolbar"><span class="selection-summary" id="documentSelectionSummary">已选择 ${documentCandidates.length} / ${documentCandidates.length} 个文档</span><div class="selection-toolbar-actions"><button id="documentSelectAllButton" class="btn" type="button" onclick="setSelection('document-select', true, updateDocumentSelection)" disabled>全选</button><button id="documentClearAllButton" class="btn" type="button" onclick="setSelection('document-select', false, updateDocumentSelection)">取消全选</button></div></div><div class="selection-list">`;
-          documentCandidates.forEach((item, index) => {
-            content += `<label class="selection-row"><input class="document-select" type="checkbox" value="${index}" checked onchange="updateDocumentSelection()"><span><button class="selection-file doc-preview-link" type="button" onclick="previewDocumentCandidate(${index})">${escapeHtml(item.relativePath || item.file)}</button>`;
-            item.matchedLines.forEach(line => { content += `<span class="selection-detail">第 ${line.lineNumber} 行：${escapeHtml(line.content)}</span>`; });
-            content += `<span class="selection-detail">${formatFileSize(item.size)} · 修改于 ${escapeHtml(formatFileTime(item.mtime))}</span>`;
-            content += '</span></label>';
-          });
-          content += `</div><div style="display:flex;justify-content:flex-end;"><button id="documentActionButton" class="btn btn-danger" onclick="executeSelectedDocuments()">处理选中的 ${documentCandidates.length} 个文档</button></div>`;
-          showModal('选择要处理的撤回文档', content);
-          updateDocumentSelection();
+          renderDocumentSelectionModal();
         },
         onError(e) {
           if (scan.cancelled || e.name === 'AbortError') return;
@@ -5437,11 +5911,39 @@
       });
     }
 
+    function renderDocumentSelectionModal(checkedIndexes) {
+      if (!documentCandidates.length || !documentScanMeta) return;
+      const checkedSet = checkedIndexes instanceof Set
+        ? checkedIndexes
+        : new Set(documentCandidates.map((_, index) => index));
+      const scanSummary = renderScanSummary({
+        totalScanned: documentScanMeta.totalScanned,
+        found: documentCandidates.length,
+        skipped: documentScanMeta.skipped,
+        errors: documentScanMeta.errors,
+        unit: '个 Word 文档'
+      });
+      const selectedCount = [...checkedSet].filter(index => documentCandidates[index]).length;
+      let content = scanSummary + `<div class="danger-note">删除范围：从命中“返场故事 + 撤回”的段落开始，删除该段及其后的全部内容。原文件会先备份。</div><div class="selection-toolbar"><span class="selection-summary" id="documentSelectionSummary">已选择 ${selectedCount} / ${documentCandidates.length} 个文档</span><div class="selection-toolbar-actions"><button id="documentSelectAllButton" class="btn" type="button" data-action="select-all-doc" disabled>全选</button><button id="documentClearAllButton" class="btn" type="button" data-action="clear-all-doc">取消全选</button></div></div><div class="selection-list">`;
+      documentCandidates.forEach((item, index) => {
+        const checked = checkedSet.has(index) ? ' checked' : '';
+        content += `<label class="selection-row"><input class="document-select" type="checkbox" value="${index}"${checked}><span><button class="selection-file doc-preview-link" type="button" data-action="preview-doc" data-index="${index}">${escapeHtml(item.relativePath || item.file)}</button>`;
+        item.matchedLines.forEach(line => { content += `<span class="selection-detail">第 ${line.lineNumber} 行：${escapeHtml(line.content)}</span>`; });
+        content += `<span class="selection-detail">${formatFileSize(item.size)} · 修改于 ${escapeHtml(formatFileTime(item.mtime))}</span>`;
+        content += '</span></label>';
+      });
+      content += `</div><div class="selection-actions"><button id="documentActionButton" class="btn btn-danger" data-action="execute-documents">处理选中的 ${selectedCount} 个文档</button></div>`;
+      showModal('选择要处理的撤回文档', content);
+      updateDocumentSelection();
+    }
+
     function previewDocumentCandidate(index) {
       const item = documentCandidates[index];
       if (!item) return;
+      const checked = new Set(selectedIndexes('.document-select'));
+      documentListReturn = { checkedIndexes: checked };
       closeModal();
-      previewFile(item.file, (item.relativePath || item.file).split('/').pop());
+      previewFile(item.file, fileNameFromPath(item.relativePath || item.file), { fromDocumentList: true });
     }
 
     async function executeSelectedDocuments() {
@@ -5464,15 +5966,16 @@
       });
       if (!ok) return;
       closeModal();
+      clearDocumentListReturn();
       const btn = document.getElementById('btnProcessDocuments');
       btn.disabled = true;
-      btn.innerHTML = '<div class="loading"></div> 处理中...';
+      setToolbarBusy(btn, '处理中...');
       showTaskProgress('处理撤回文档');
       ssePost('/api/remove-content', { root: currentRoot, items }, {
         onProgress(msg) { updateTaskProgress(msg.current, msg.total, msg.file, '处理第'); },
         onDone(data) {
           btn.disabled = false;
-          btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> 删除需要撤回的返场故事段落';
+          setToolbarButton(btn, 'processDocuments');
           if (!data.success) return showTaskError('处理撤回文档失败', data.error || '服务器未能完成操作');
           let content = renderResultSummary(data.summary);
           const warnings = Array.isArray(data.warnings) ? data.warnings : [];
@@ -5484,7 +5987,7 @@
             else if (item.skipped || (item.reason && !item.error)) content += `<div class="result-item info"><div class="result-file">${escapeHtml(item.file)}</div><div class="result-detail">已跳过：${escapeHtml(item.reason || '未修改')}</div></div>`;
             else content += `<div class="result-item error"><div class="result-file">${escapeHtml(item.file)}</div><div class="result-detail">${escapeHtml(item.error || '处理失败')}</div></div>`;
           });
-          if (data.restorable) content = `<div style="display:flex;justify-content:flex-end;margin-bottom:12px;"><button class="btn btn-primary" onclick="restoreTask('${data.taskId}', 'remove-content')">恢复本次修改</button></div>` + content;
+          if (data.restorable) content = `<div class="result-actions"><button class="btn btn-primary" data-action="restore-task" data-task-id="${escapeHtml(data.taskId)}" data-task-type="remove-content">恢复本次修改</button></div>` + content;
           showModal('处理撤回文档结果', content || '<div class="result-item info"><div class="result-file">没有完成修改</div></div>');
           const count = data.data.filter(item => item.modified).length;
           showToast(`处理完成：${count} 个文件已修改`, count > 0 ? 'success' : 'info');
@@ -5492,7 +5995,7 @@
         },
         onError(e) {
           btn.disabled = false;
-          btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> 删除需要撤回的返场故事段落';
+          setToolbarButton(btn, 'processDocuments');
           showTaskError('处理撤回文档失败', e.message);
         }
       });
@@ -5550,7 +6053,7 @@
             content += `<div class="log-task" style="--task-color:${meta.color}">
               <span class="log-task-seal" aria-hidden="true">${meta.seal}</span>
               <span class="log-task-info"><b>${meta.label} · ${task.count} 个文件</b><small>${escapeHtml(formatFileTime(task.createdAt))}</small></span>
-              <button class="btn btn-outline btn-xs" type="button" onclick="restoreTask(${inlineJsString(task.taskId)}, ${inlineJsString(task.type)})">${meta.action}</button>
+              <button class="btn btn-outline btn-xs" type="button" data-action="restore-task" data-task-id="${escapeHtml(task.taskId)}" data-task-type="${escapeHtml(task.type)}">${meta.action}</button>
             </div>`;
           });
           content += '</div></section>';
@@ -5568,21 +6071,21 @@
               const label = file.replace('.log', '');
               const date = new Date(`${label}T00:00:00`);
               const weekday = Number.isNaN(date.getTime()) ? '' : weekdays[date.getDay()];
-              return `<button type="button" class="log-date-item${index === 0 ? ' active' : ''}" onclick="viewLogFile(${inlineJsString(file)}, this)"><span>${escapeHtml(label)}<small> ${weekday}</small></span>${label === todayKey ? '<span class="log-today">今天</span>' : ''}</button>`;
+              return `<button type="button" class="log-date-item${index === 0 ? ' active' : ''}" data-action="view-log-file" data-file="${escapeHtml(file)}"><span>${escapeHtml(label)}<small> ${weekday}</small></span>${label === todayKey ? '<span class="log-today">今天</span>' : ''}</button>`;
             }).join('')}
           </nav>
           <div class="log-main">
             <div class="log-toolbar">
               <div class="log-search">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                <input type="search" id="operationLogSearchInput" placeholder="搜索文件名或操作..." oninput="searchLog(this.value, 'logContent', 'operationLogSearchCount')" onkeydown="if(event.key==='Enter'){event.preventDefault();logSearchNav(event.shiftKey?-1:1)}">
+                ${iconMarkup('search')}
+                <input type="search" id="operationLogSearchInput" placeholder="搜索文件名或操作...">
               </div>
               <span class="log-search-count" id="operationLogSearchCount"></span>
-              <button class="icon-btn" type="button" onclick="logSearchNav(-1)" title="上一个" aria-label="上一个匹配"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg></button>
-              <button class="icon-btn" type="button" onclick="logSearchNav(1)" title="下一个" aria-label="下一个匹配"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+              <button class="icon-btn" type="button" data-action="log-nav" data-dir="-1" title="上一个" aria-label="上一个匹配">${iconMarkup('chevron-up')}</button>
+              <button class="icon-btn" type="button" data-action="log-nav" data-dir="1" title="下一个" aria-label="下一个匹配">${iconMarkup('chevron-down')}</button>
             </div>
             <div class="log-filters" id="logFilters" role="group" aria-label="按操作类型筛选">
-              ${LOG_FILTERS.map(filter => `<button type="button" class="log-filter${filter.key === 'all' ? ' active' : ''}" data-filter="${filter.key}" onclick="setLogFilter('${filter.key}')">${filter.label}<em data-count="${filter.key}"></em></button>`).join('')}
+              ${LOG_FILTERS.map(filter => `<button type="button" class="log-filter${filter.key === 'all' ? ' active' : ''}" data-action="set-log-filter" data-filter="${filter.key}">${filter.label}<em data-count="${filter.key}"></em></button>`).join('')}
             </div>
             <div class="log-content" id="logContent">加载中...</div>
           </div>
@@ -5661,17 +6164,17 @@
           entries.push({ time: '', action: '', details: [line] });
         }
       }
-      const renderFile = (line, color) => {
+      const renderFile = (line) => {
         const trimmed = line.replace(/^\s+/, '');
         if (!trimmed.includes('→')) return `<div class="log-file">${escapeHtml(trimmed)}</div>`;
         const parts = trimmed.split('→');
-        return `<div class="log-file"><span>${escapeHtml(parts[0].trim())} <span class="log-file-arrow" style="color:${color}">→</span> ${escapeHtml(parts.slice(1).join('→').trim())}</span></div>`;
+        return `<div class="log-file"><span>${escapeHtml(parts[0].trim())} <span class="log-file-arrow">→</span> ${escapeHtml(parts.slice(1).join('→').trim())}</span></div>`;
       };
       const html = entries.slice().reverse().map(e => {
         if (!e.time) return `<div class="log-plain">${escapeHtml(e.details.join('\n'))}</div>`;
         const s = LOG_STYLES[e.action] || LOG_DEFAULT_STYLE;
         const files = e.details.slice(1).filter(d => d.trim());
-        const fileHtml = files.map(line => renderFile(line, s.color)).join('');
+        const fileHtml = files.map(line => renderFile(line)).join('');
         const fileBlock = files.length === 0 ? ''
           : files.length <= 4 ? `<div class="log-file-list">${fileHtml}</div>`
           : `<details class="log-files"><summary>查看 ${files.length} 条明细</summary><div class="log-file-list">${fileHtml}</div></details>`;
@@ -5710,18 +6213,18 @@
         if (data.success) {
           if (!data.content) { logDiv.innerHTML = '<div class="log-empty"><strong>当天没有记录</strong>这份日志文件是空的。</div>'; updateLogFilterCounts(); return; }
           const truncatedNotice = data.truncated
-            ? `<div class="result-item info" style="margin-bottom:10px;"><div class="result-file">日志较大，仅显示最近 ${formatFileSize(data.loadedSize || data.limit)}</div><div class="result-detail">最多显示最近 ${data.lineLimit || 10000} 行；日志总大小 ${formatFileSize(data.totalSize)}，较早内容仍保留在原日志文件中。</div></div>`
+            ? `<div class="result-item info result-notice"><div class="result-file">日志较大，仅显示最近 ${formatFileSize(data.loadedSize || data.limit)}</div><div class="result-detail">最多显示最近 ${data.lineLimit || 10000} 行；日志总大小 ${formatFileSize(data.totalSize)}，较早内容仍保留在原日志文件中。</div></div>`
             : '';
           logDiv.innerHTML = truncatedNotice + formatLogContent(data.content);
           logDiv.scrollTop = 0;
           updateLogFilterCounts();
           setLogFilter(logActiveFilter);
         } else {
-          logDiv.innerHTML = '<span style="color:var(--danger);">读取失败: ' + escapeHtml(data.error) + '</span>';
+          logDiv.innerHTML = '<span class="placeholder-error">读取失败: ' + escapeHtml(data.error) + '</span>';
         }
       } catch (e) {
         if (loadId !== logLoadId) return;
-        logDiv.innerHTML = '<span style="color:var(--danger);">请求失败: ' + escapeHtml(e.message) + '</span>';
+        logDiv.innerHTML = '<span class="placeholder-error">请求失败: ' + escapeHtml(e.message) + '</span>';
       }
     }
 
@@ -5760,7 +6263,6 @@
           if (idx > lastIdx) frag.appendChild(document.createTextNode(text.substring(lastIdx, idx)));
           const mark = document.createElement('span');
           mark.className = 'log-highlight';
-          mark.style.cssText = 'background:#fbbf24;color:#111;border-radius:2px;padding:0 1px;';
           mark.textContent = text.substring(idx, idx + keyword.length);
           frag.appendChild(mark);
           lastIdx = idx + keyword.length;
@@ -5784,8 +6286,7 @@
     function scrollToLogMatch(idx) {
       if (!_logSearchMatches[idx] || !_logSearchMatches[idx].isConnected) return;
       _logSearchMatches.forEach((el, i) => {
-        el.style.background = i === idx ? '#f97316' : '#fbbf24';
-        el.style.fontWeight = i === idx ? '700' : '';
+        el.classList.toggle('active', i === idx);
       });
       _logSearchMatches[idx].scrollIntoView({ behavior: 'smooth', block: 'center' });
       if (_logSearchCountEl && _logSearchCountEl.isConnected) {
@@ -6077,6 +6578,104 @@
       if (mottoReturnFocus && typeof mottoReturnFocus.focus === 'function') mottoReturnFocus.focus();
       mottoReturnFocus = null;
     }
+
+    // ===== 事件委托 =====
+    const ACTIONS = {
+      'open-motto': () => openMottoOverlay(),
+      'close-motto': (el, e) => closeMottoOverlay(e),
+      'show-dashboard': () => showDashboard(),
+      'refresh-view': () => refreshCurrentView(),
+      'root-settings': () => showRootSettings(),
+      'view-logs': () => viewLogs(),
+      'show-guide': () => showGuide(),
+      'collapse-tree': () => collapseTree(),
+      'move-revoked': () => moveRevokedFiles(),
+      'process-documents': () => processRevokedDocuments(),
+      'close-modal': (el, e) => { if (el.id === 'modalOverlay') closeModal(e); else closeModal(); },
+      'preview-scroll-top': () => document.getElementById('previewArea').scrollTo({ top: 0, behavior: 'smooth' }),
+      'preview-scroll-bottom': () => { const el = document.getElementById('previewArea'); el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' }); },
+      'retry-preview': () => { if (lastPreviewRequest) previewFile(lastPreviewRequest.fullPath, lastPreviewRequest.fileName, { fromDocumentList: lastPreviewRequest.fromDocumentList }); },
+      'apply-root-settings': () => applyRootSettings(),
+      'excel-view': el => switchExcelView(el.dataset.view),
+      'switch-sheet': el => switchSheet(el, Number(el.dataset.index), el.dataset.parent),
+      'word-view': el => switchWordView(el.dataset.view),
+      'word-search': () => searchWord(document.getElementById('wordSearchInput')?.value || ''),
+      'word-nav': el => wordSearchNav(Number(el.dataset.dir)),
+      'word-clear': () => clearWordSearch(true),
+      'log-nav': el => logSearchNav(Number(el.dataset.dir)),
+      'cancel-dashboard': () => cancelDashboardScan(),
+      'switch-module': el => switchDashboardModule(el.dataset.module),
+      'copy-path': () => copyText(currentPreviewPath, '文件路径已复制'),
+      'copy-issues': el => copyIssueDetails(el),
+      'cancel-scan': () => cancelActiveScan(),
+      'select-all-audio': () => setSelection('audio-select', true, updateAudioSelection),
+      'clear-all-audio': () => setSelection('audio-select', false, updateAudioSelection),
+      'select-all-doc': () => setSelection('document-select', true, updateDocumentSelection),
+      'clear-all-doc': () => setSelection('document-select', false, updateDocumentSelection),
+      'execute-audio': () => executeSelectedAudio(),
+      'execute-documents': () => executeSelectedDocuments(),
+      'preview-doc': el => previewDocumentCandidate(Number(el.dataset.index)),
+      'restore-task': el => restoreTask(el.dataset.taskId, el.dataset.taskType),
+      'view-log-file': el => viewLogFile(el.dataset.file, el),
+      'set-log-filter': el => setLogFilter(el.dataset.filter),
+      'tree-jump': () => jumpToTreeItem(document.getElementById('treeJumpInput')?.value || ''),
+      'toggle-tree-sort': () => toggleTreeSort(),
+      'back-to-doc-list': () => {
+        if (!documentListReturn) return;
+        const checked = document.querySelector('.document-select')
+          ? new Set(selectedIndexes('.document-select'))
+          : documentListReturn.checkedIndexes;
+        documentListReturn.checkedIndexes = checked;
+        renderDocumentSelectionModal(checked);
+      },
+      'preview-prev': () => navigatePreview(-1),
+      'preview-next': () => navigatePreview(1)
+    };
+
+    document.addEventListener('click', (e) => {
+      const trigger = e.target.closest ? e.target.closest('[data-action]') : null;
+      if (!trigger) return;
+      const handler = ACTIONS[trigger.dataset.action];
+      if (!handler) return;
+      handler(trigger, e);
+    });
+
+    document.addEventListener('change', (e) => {
+      if (e.target.classList.contains('audio-select')) updateAudioSelection();
+      else if (e.target.classList.contains('document-select')) updateDocumentSelection();
+    });
+
+    document.addEventListener('input', (e) => {
+      if (e.target.id === 'previewLogSearchInput') searchLog(e.target.value, 'logPreviewContent', 'previewLogSearchCount');
+      else if (e.target.id === 'operationLogSearchInput') searchLog(e.target.value, 'logContent', 'operationLogSearchCount');
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') {
+        const openConfirm = document.querySelector('#confirmOverlay.show #confirmModal');
+        if (openConfirm) { trapFocus(openConfirm, e); return; }
+        const openModal = document.querySelector('#modalOverlay.show #modal');
+        if (openModal) { trapFocus(openModal, e); return; }
+      }
+      if (e.key === 'Enter' && e.target.id === 'treeJumpInput') {
+        e.preventDefault();
+        jumpToTreeItem(e.target.value);
+        return;
+      }
+      if (e.key === 'Enter' && e.target.id === 'wordSearchInput') {
+        e.preventDefault();
+        searchWord(e.target.value);
+        return;
+      }
+      if (e.key === 'Enter' && e.target.id === 'operationLogSearchInput') {
+        e.preventDefault();
+        logSearchNav(e.shiftKey ? -1 : 1);
+        return;
+      }
+      if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && e.target.closest && e.target.closest('.dashboard-modules')) {
+        dashboardTabKey(e);
+      }
+    });
 
     // ===== Init =====
     (function() {

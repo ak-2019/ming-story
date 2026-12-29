@@ -20,18 +20,19 @@ const NODE_ZIP_PATH = path.join(CACHE_DIR, NODE_ZIP);
 const BUILD_REPORT = path.join(STAGING_DIST_DIR, '打包检查报告.txt');
 const FAILURE_REPORT = path.join(__dirname, '打包失败报告.txt');
 const SOURCE_FILES = [
-  'server.js', 'launcher.js', 'stop.js', 'process-identity.js', 'index.html', 'package.json', 'package-lock.json',
+  'server.js', 'config.js', 'launcher.js', 'stop.js', 'process-identity.js', 'index.html', 'package.json', 'package-lock.json',
   '启动文件管理系统.vbs', '停止文件管理系统.vbs',
-  path.join('test', 'file-safety.test.js'), path.join('test', 'lifecycle.test.js'), path.join('test', 'package-validation.test.js'), path.join('test', 'process-identity.test.js'), path.join('test', 'workflows.test.js'),
-  path.join('test-support', 'helpers.js'),
+  path.join('test', 'api-safety.test.js'), path.join('test', 'file-safety.test.js'), path.join('test', 'lifecycle.test.js'), path.join('test', 'package-validation.test.js'), path.join('test', 'process-identity.test.js'), path.join('test', 'workflows.test.js'),
+  path.join('test-support', 'helpers.js'), path.join('lib', 'path-guard.js'), path.join('lib', 'sse.js'),
   path.join('libs', 'jszip.min.js'), path.join('libs', 'docx-preview.min.js')
 ];
 const PORTABLE_FILES = [
-  'server.js', 'launcher.js', 'stop.js', 'process-identity.js', 'index.html', 'package.json', 'package-lock.json',
+  'server.js', 'config.js', 'launcher.js', 'stop.js', 'process-identity.js', 'index.html', 'package.json', 'package-lock.json',
   '启动文件管理系统.vbs', '停止文件管理系统.vbs', 'start-silent.vbs', 'start.bat', '使用说明.txt',
   path.join('runtime', 'node.exe'), path.join('runtime', 'npm.cmd'),
   path.join('node_modules', 'express', 'package.json'), path.join('node_modules', 'jszip', 'package.json'),
   path.join('node_modules', 'mammoth', 'package.json'), path.join('node_modules', 'xlsx', 'package.json'),
+  path.join('lib', 'path-guard.js'), path.join('lib', 'sse.js'),
   path.join('libs', 'jszip.min.js'), path.join('libs', 'docx-preview.min.js')
 ];
 const checkResults = [];
@@ -142,7 +143,7 @@ function assertFiles(baseDir, files) {
 function validateSource() {
   runCheck('源码必需文件', () => assertFiles(PROJECT_DIR, SOURCE_FILES));
   runCheck('源码脚本语法', () => {
-    ['server.js', 'launcher.js', 'stop.js', 'process-identity.js', path.join('build', 'build-portable.js')].forEach(file => {
+    ['server.js', 'config.js', path.join('lib', 'path-guard.js'), path.join('lib', 'sse.js'), 'launcher.js', 'stop.js', 'process-identity.js', path.join('build', 'build-portable.js')].forEach(file => {
       execFileSync(process.execPath, ['--check', path.join(PROJECT_DIR, file)], { stdio: 'pipe' });
     });
   });
@@ -168,7 +169,7 @@ function writePortablePackage() {
     start: 'node launcher.js',
     'start:server': 'node server.js',
     stop: 'node stop.js',
-    check: 'node --check server.js && node --check launcher.js && node --check stop.js && node --check process-identity.js && cscript //nologo "启动文件管理系统.vbs" /check && cscript //nologo "停止文件管理系统.vbs" /check'
+    check: 'node --check server.js && node --check config.js && node --check lib/path-guard.js && node --check lib/sse.js && node --check launcher.js && node --check stop.js && node --check process-identity.js && cscript //nologo "启动文件管理系统.vbs" /check && cscript //nologo "停止文件管理系统.vbs" /check'
   };
   fs.writeFileSync(packagePath, JSON.stringify(pkg, null, 2) + '\n', 'utf8');
 }
@@ -185,7 +186,7 @@ function validatePortableDirectory() {
     }
   });
   runCheck('便携运行脚本语法', () => {
-    ['server.js', 'launcher.js', 'stop.js', 'process-identity.js'].forEach(file => {
+    ['server.js', 'config.js', 'launcher.js', 'stop.js', 'process-identity.js', path.join('lib', 'path-guard.js'), path.join('lib', 'sse.js')].forEach(file => {
       execFileSync(runtimeNode, ['--check', path.join(APP_DIR, file)], { stdio: 'pipe' });
     });
   });
@@ -416,6 +417,7 @@ async function main() {
   log('[4/5] 复制项目文件...');
   const filesToCopy = [
     'server.js',
+    'config.js',
     'launcher.js',
     'stop.js',
     'process-identity.js',
@@ -432,6 +434,12 @@ async function main() {
     }
   }
   writePortablePackage();
+
+  // 复制 lib 目录（服务端公共模块）
+  const libSrc = path.join(PROJECT_DIR, 'lib');
+  if (fs.existsSync(libSrc)) {
+    copyDirSync(libSrc, path.join(APP_DIR, 'lib'));
+  }
 
   // 复制 libs 目录（前端离线依赖）
   const libsSrc = path.join(PROJECT_DIR, 'libs');

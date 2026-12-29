@@ -14,6 +14,9 @@ const ERROR_LOG = path.join(APP_DIR, '启动错误.log');
 const DIAGNOSTIC_FILE = path.join(APP_DIR, '诊断信息.txt');
 const REQUIRED_FILES = [
   'server.js',
+  'config.js',
+  path.join('lib', 'path-guard.js'),
+  path.join('lib', 'sse.js'),
   'process-identity.js',
   'index.html',
   'package.json',

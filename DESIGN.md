@@ -1,299 +1,117 @@
 ---
-version: alpha
+version: beta
 name: 大明帝国 · 文件管理
-description: "A warm parchment-toned file management system inspired by traditional Chinese classical text readers. The canvas is a rice-paper cream (#f7f3eb), with a light parchment surface hierarchy using warm earth tones. The primary accent is a classical vermillion red (#c0392b) used sparingly for active states and primary actions. Display type uses Noto Serif SC for headings — evoking woodblock-printed books — and Noto Sans SC for body text. The sidebar uses a slightly darker parchment (#ede8dd) to suggest the 'table of contents' panel of a classical book viewer. Decorative elements reference imperial court aesthetics: thin horizontal rules, serifed chapter headings, and warm golden-brown folder icons reminiscent of bound volumes."
-
-colors:
-  primary: "#c0392b"
-  on-primary: "#ffffff"
-  primary-hover: "#a93226"
-  primary-muted: "#f5d6d0"
-  ink: "#2c1810"
-  ink-muted: "#5c4033"
-  ink-subtle: "#8b7355"
-  ink-tertiary: "#b0a08a"
-  canvas: "#f7f3eb"
-  surface-1: "#ede8dd"
-  surface-2: "#e3dccf"
-  surface-3: "#d6cebf"
-  hairline: "#d4c9b5"
-  hairline-strong: "#bfb49e"
-  danger: "#c0392b"
-  danger-hover: "#a93226"
-  warning: "#d4a017"
-  warning-hover: "#b8860b"
-  success: "#27713a"
-  success-hover: "#1e5c2e"
-  word-badge: "#7b4a2e"
-  excel-badge: "#3a6b35"
-  image-badge: "#6b4c8a"
-  text-badge: "#8b7355"
-  folder-icon: "#c49a3c"
-  folder-open: "#a67c2e"
-  overlay: "rgba(44,24,16,0.5)"
-
-typography:
-  display-lg:
-    fontFamily: Inter, system-ui, -apple-system, sans-serif
-    fontSize: 24px
-    fontWeight: 700
-    lineHeight: 1.15
-    letterSpacing: -0.5px
-  display-md:
-    fontFamily: Inter, system-ui, -apple-system, sans-serif
-    fontSize: 18px
-    fontWeight: 600
-    lineHeight: 1.25
-    letterSpacing: -0.3px
-  headline:
-    fontFamily: Inter, system-ui, -apple-system, sans-serif
-    fontSize: 16px
-    fontWeight: 600
-    lineHeight: 1.30
-    letterSpacing: -0.2px
-  body:
-    fontFamily: Inter, system-ui, -apple-system, sans-serif
-    fontSize: 14px
-    fontWeight: 400
-    lineHeight: 1.50
-    letterSpacing: 0
-  body-sm:
-    fontFamily: Inter, system-ui, -apple-system, sans-serif
-    fontSize: 13px
-    fontWeight: 400
-    lineHeight: 1.45
-    letterSpacing: 0
-  caption:
-    fontFamily: Inter, system-ui, -apple-system, sans-serif
-    fontSize: 12px
-    fontWeight: 500
-    lineHeight: 1.30
-    letterSpacing: 0.2px
-  mono:
-    fontFamily: JetBrains Mono, Consolas, monospace
-    fontSize: 13px
-    fontWeight: 400
-    lineHeight: 1.50
-    letterSpacing: 0
-  button:
-    fontFamily: Inter, system-ui, -apple-system, sans-serif
-    fontSize: 13px
-    fontWeight: 500
-    lineHeight: 1.20
-    letterSpacing: 0
-
-rounded:
-  xs: 4px
-  sm: 6px
-  md: 8px
-  lg: 12px
-  xl: 16px
-  pill: 9999px
-
-spacing:
-  xxs: 2px
-  xs: 4px
-  sm: 8px
-  md: 12px
-  lg: 16px
-  xl: 24px
-  xxl: 32px
-  section: 48px
-
-components:
-  button-primary:
-    backgroundColor: "{colors.primary}"
-    textColor: "{colors.on-primary}"
-    typography: "{typography.button}"
-    rounded: "{rounded.md}"
-    padding: 8px 16px
-  button-primary-hover:
-    backgroundColor: "{colors.primary-hover}"
-    textColor: "{colors.on-primary}"
-  button-danger:
-    backgroundColor: "{colors.danger}"
-    textColor: "{colors.on-primary}"
-    typography: "{typography.button}"
-    rounded: "{rounded.md}"
-    padding: 8px 16px
-  button-danger-hover:
-    backgroundColor: "{colors.danger-hover}"
-  button-warning:
-    backgroundColor: "{colors.warning}"
-    textColor: "{colors.canvas}"
-    typography: "{typography.button}"
-    rounded: "{rounded.md}"
-    padding: 8px 16px
-  button-success:
-    backgroundColor: "{colors.success}"
-    textColor: "{colors.on-primary}"
-    typography: "{typography.button}"
-    rounded: "{rounded.md}"
-    padding: 8px 16px
-  sidebar:
-    backgroundColor: "{colors.surface-1}"
-    textColor: "{colors.ink}"
-    typography: "{typography.body-sm}"
-    width: 360px
-  sidebar-header:
-    backgroundColor: "{colors.surface-2}"
-    textColor: "{colors.ink}"
-    typography: "{typography.caption}"
-    padding: 12px 16px
-  tree-item:
-    textColor: "{colors.ink-muted}"
-    typography: "{typography.body-sm}"
-    padding: 6px 12px
-  tree-item-hover:
-    backgroundColor: "{colors.surface-2}"
-  tree-item-active:
-    backgroundColor: "{colors.primary-muted}"
-    textColor: "{colors.on-primary}"
-  toolbar:
-    backgroundColor: "{colors.surface-1}"
-    textColor: "{colors.ink}"
-    typography: "{typography.button}"
-    padding: 12px 20px
-  preview-area:
-    backgroundColor: "{colors.canvas}"
-    textColor: "{colors.ink}"
-    typography: "{typography.body}"
-    padding: 24px
-  modal:
-    backgroundColor: "{colors.surface-1}"
-    textColor: "{colors.ink}"
-    typography: "{typography.body}"
-    rounded: "{rounded.lg}"
-    padding: 24px
-  toast:
-    typography: "{typography.body-sm}"
-    rounded: "{rounded.md}"
-    padding: 12px 20px
-  file-badge:
-    typography: "{typography.caption}"
-    rounded: "{rounded.xs}"
-    padding: 2px 6px
-  header:
-    backgroundColor: "{colors.surface-1}"
-    textColor: "{colors.ink}"
-    typography: "{typography.display-md}"
-    height: 56px
-    padding: 0 24px
-  path-input:
-    backgroundColor: "{colors.surface-2}"
-    textColor: "{colors.ink}"
-    typography: "{typography.body-sm}"
-    rounded: "{rounded.md}"
-    padding: 8px 14px
-  excel-table:
-    backgroundColor: "{colors.surface-1}"
-    textColor: "{colors.ink}"
-    typography: "{typography.body-sm}"
-    rounded: "{rounded.sm}"
-  word-preview:
-    backgroundColor: "{colors.surface-1}"
-    textColor: "{colors.ink}"
-    typography: "{typography.body}"
-    rounded: "{rounded.lg}"
-    padding: 32px
-  text-preview:
-    backgroundColor: "{colors.surface-2}"
-    textColor: "{colors.ink}"
-    typography: "{typography.mono}"
-    rounded: "{rounded.md}"
-    padding: 20px
+description: "宣纸米白底的古典书卷风本地文件管理界面。以暖色纸本 (#f7f3eb) 为画布，朱砂红 (#c0392b) 为主强调色，页眉、按钮、徽记统一使用印章与宋体楷体语言。界面强调可读、可恢复、可预期：所有危险操作先扫描、再确认、后执行，且支持撤销。"
 ---
 
-## Overview
+## 1. 定位与约束
 
-The File Manager uses a deep navy canvas (`{colors.canvas}` #0a0e1a) with a three-step surface ladder for hierarchy. The system is built for **information density** — file trees, data tables, and document previews need to communicate maximum data with minimal visual noise.
+- **定位**：本地离线工具，双击即用，不联网、无账号、无后台。
+- **风格**：古典书卷 / 宣纸朱印。语义命名沿用卷首、卷目、正文、牌匾等意象，但组件与令牌保持现代实现。
+- **技术约束**：原生 HTML/CSS/JS，单文件 `index.html`；字体只用 Windows 自带字体，不引用在线字体或 CDN；不需要移动端适配，优先保证 1366×768 与 1920×1080。
 
-The single chromatic accent is **electric blue** `{colors.primary}` (#3b82f6) — used on primary CTAs, active tree items, and interactive focus states. Three semantic colors (danger red, warning amber, success green) are reserved for the three action buttons.
+## 2. 色彩令牌
 
-Typography runs Inter at tight tracking. The sidebar tree uses `{typography.body-sm}` 13px for density; the preview area runs `{typography.body}` 14px for readability. Monospace is reserved for text file previews.
+所有颜色通过 `:root` CSS 变量引用，禁止在组件中直接书写十六进制色值。
 
-**Key Characteristics:**
-- **Dark-canvas tool interface** — `{colors.canvas}` (#0a0e1a) deep navy.
-- **Electric blue accent** (`{colors.primary}` #3b82f6) — CTAs, active states, focus rings.
-- Three-step surface ladder (canvas → surface-1 → surface-2 → surface-3) carries hierarchy without shadow.
-- **File type color coding** — Word blue, Excel green, Image purple, Text gray.
-- **Sidebar + content split** — classic developer tool layout with resizable sidebar.
-- Semantic action buttons: danger red (move), warning amber (search), success green (delete content).
+### 品牌与强调
 
-## Colors
+| 令牌 | 值 | 用途 |
+| --- | --- | --- |
+| `--primary` | `#c0392b` | 主按钮、选中态、印章、链接 |
+| `--primary-hover` | `#a93226` | 主按钮悬停 / 按下 |
+| `--primary-muted` | `#f5d6d0` | 选中背景、浅色强调面 |
+| `--on-primary` | `#ffffff` | 强调色上的文字 |
+| `--seal-ink` | `#fff8ec` | 印章内文字 |
 
-### Brand & Accent
-- **Electric Blue** ({colors.primary}): Primary CTA, active tree items, focus rings, links.
-- **Blue Hover** ({colors.primary-hover}): Lighter blue for hover states.
-- **Blue Muted** ({colors.primary-muted}): Deep blue for active tree item background.
+### 纸本与墨色
 
-### Surface
-- **Canvas** ({colors.canvas}): Default page background — #0a0e1a, deep navy.
-- **Surface 1** ({colors.surface-1}): Sidebar, header, toolbar, cards — #111827.
-- **Surface 2** ({colors.surface-2}): Sidebar header, hover states, inputs — #1e293b.
-- **Surface 3** ({colors.surface-3}): Active/pressed states — #334155.
-- **Hairline** ({colors.hairline}): 1px borders between sections.
-- **Hairline Strong** ({colors.hairline-strong}): Stronger borders for focus states.
+| 令牌 | 值 | 用途 |
+| --- | --- | --- |
+| `--canvas` | `#f7f3eb` | 页面画布、卡片内衬 |
+| `--surface-1` | `#ede8dd` | 侧栏、工具栏、卡片 |
+| `--surface-2` | `#e3dccf` | 悬停、表头、输入底 |
+| `--surface-3` | `#d6cebf` | 按下、分隔强调 |
+| `--hairline` | `#d4c9b5` | 常规描边 |
+| `--hairline-strong` | `#bfb49e` | 强描边、输入框 |
+| `--gold-soft` | `rgba(176,138,62,0.32)` | 卷首金线、装饰线 |
+| `--ink` | `#2c1810` | 正文、标题 |
+| `--ink-muted` | `#5c4033` | 次级信息 |
+| `--ink-subtle` | `#755e45` | 辅助说明、占位（对纸面 ≥ 4.5:1） |
+| `--ink-tertiary` | `#b0a08a` | 禁用态、弱图标 |
 
-### Text
-- **Ink** ({colors.ink}): Headlines, file names, primary content — #f1f5f9.
-- **Ink Muted** ({colors.ink-muted}): Secondary info, tree items — #94a3b8.
-- **Ink Subtle** ({colors.ink-subtle}): Tertiary info, placeholders — #64748b.
-- **Ink Tertiary** ({colors.ink-tertiary}): Disabled states — #475569.
+### 语义色
 
-### Semantic
-- **Danger** ({colors.danger}): Move/delete operations — #ef4444.
-- **Warning** ({colors.warning}): Search operations — #f59e0b.
-- **Success** ({colors.success}): Content modification — #10b981.
+| 令牌 | 值 | 用途 |
+| --- | --- | --- |
+| `--success` / `--success-hover` | `#27713a` / `#1e5c2e` | 成功、恢复、正常模块 |
+| `--warning` / `--warning-hover` | `#d4a017` / `#b8860b` | 警告、扫描、正常返场 |
+| `--warning-bg` | `#fbf1d6` | 警告信息底 |
+| `--danger` / `--danger-hover` | `#c0392b` / `#a93226` | 危险操作、错误 |
+| `--overlay` | `rgba(44,24,16,0.5)` | 弹窗遮罩 |
 
-### File Type Badges
-- **Word** ({colors.word-badge}): #2563eb — .doc/.docx files.
-- **Excel** ({colors.excel-badge}): #059669 — .xls/.xlsx files.
-- **Image** ({colors.image-badge}): #7c3aed — image files.
-- **Text** ({colors.text-badge}): #6b7280 — text/code files.
+### 文件类型徽标
 
-## Typography
+| 令牌 | 值 | 类型 |
+| --- | --- | --- |
+| `--word-badge` | `#7b4a2e` | Word |
+| `--excel-badge` | `#3a6b35` | Excel |
+| `--image-badge` | `#6b4c8a` | 图片 |
+| `--text-badge` | `#8b7355` | 文本 / 日志 |
+| `--folder-icon` / `--folder-open` | `#c49a3c` / `#a67c2e` | 普通文件夹 |
 
-### Hierarchy
+统计模块色：normal `#8b5a2b`、backup `#6b4c8a`、revoked `#2563a8`，通过 `.module-normal / .module-backup / .module-revoked` 设置 `--module-color` 与 `--module-soft`，不在内联样式中重复。
 
-| Token | Size | Weight | Line Height | Letter Spacing | Use |
-|---|---|---|---|---|---|
-| `{typography.display-lg}` | 24px | 700 | 1.15 | -0.5px | App title in header |
-| `{typography.display-md}` | 18px | 600 | 1.25 | -0.3px | Modal titles, preview file name |
-| `{typography.headline}` | 16px | 600 | 1.30 | -0.2px | Section headers, sidebar title |
-| `{typography.body}` | 14px | 400 | 1.50 | 0 | Default body, preview content |
-| `{typography.body-sm}` | 13px | 400 | 1.45 | 0 | Tree items, table cells, toolbar |
-| `{typography.caption}` | 12px | 500 | 1.30 | 0.2px | File badges, counts, metadata |
-| `{typography.button}` | 13px | 500 | 1.20 | 0 | All button labels |
-| `{typography.mono}` | 13px | 400 | 1.50 | 0 | Text file preview, code |
+## 3. 字体与排版
 
-## Layout
+- 界面字体：`'Microsoft YaHei', sans-serif`。
+- 标题 / 卷毛笔意：`'SimSun', serif`（预览标题、统计标题、弹窗标题）。
+- 印章 / 牌匾：`var(--seal-font)`，即 `'STKaiti', 'KaiTi', 'FangSong', 'SimSun', serif`。
+- 等宽：`Consolas, monospace`（日志时间、快捷键）。
 
-### Spacing System
-- **Base unit**: 4px.
-- Sidebar width: 360px (resizable 200–600px).
-- Header height: 56px.
-- Toolbar height: 48px.
-- Tree item height: 32px.
-- Button padding: 8px 16px.
+| 层级 | 字号 | 字重 | 用途 |
+| --- | --- | --- | --- |
+| 展示标题 | 20–22px | 700 | 顶栏品牌、统计标题 |
+| 区块标题 | 15–17px | 700 | 预览标题、面板标题 |
+| 正文 | 13–14px | 400 | 内容、列表 |
+| 辅助 | 11–12px | 400–500 | 元信息、标签、提示 |
+| 印章字 | 14–30px | 700 | 徽记、确认印 |
 
-### Structure
-- **Header**: Full-width top bar with title left, path input + refresh right.
-- **Sidebar**: Fixed left panel with tree view, file count badge.
-- **Content**: Flex right panel with toolbar (3 action buttons) + preview area.
+## 4. 布局与间距
 
-## Do's and Don'ts
+- 结构：顶栏（54px）→ 主体两栏（可拖动侧栏默认 280px，范围 200–600px + 4px 拖柄 + 右侧内容区）。
+- 内容区：工具栏（操作按钮）+ 预览区（`#previewArea`，自适应滚动）。
+- 间距梯度：4 / 6 / 8 / 10 / 12 / 16 / 20 / 24 / 32px。
+- 圆角：小控件 3–5px，卡片 6–8px，胶囊 `999px`，印章 4–6px 并带 -4°~-6° 旋转。
+- 阴影三级：`--shadow-sm`（卡片）、`--shadow-md`（悬停 / 浮层）、`--shadow-lg`（弹窗）。
 
-### Do
-- Reserve `{colors.canvas}` as the anchor surface.
-- Use `{colors.primary}` blue ONLY for: active states, primary CTA, focus rings.
-- Use semantic colors consistently: red=move, amber=search, green=modify.
-- Apply file type color badges consistently.
-- Keep tree items compact (32px height) for density.
+## 5. 组件规范
 
-### Don't
-- Don't ship a light-mode version.
-- Don't use accent blue as a surface fill.
-- Don't mix semantic action colors (e.g., don't use red for search).
-- Don't add gradients or decorative elements.
-- Don't use more than one accent on the same component.
+- **按钮**：`.btn` 基础态 + `.btn-primary` / `.btn-danger` / `.btn-warning` / `.btn-success` / `.btn-outline` 变体；图标按钮统一 `.btn-icon` 或 `.icon-btn`。必须覆盖 hover / active / focus-visible / disabled / `.is-busy` 状态，按下位移不超过 1px。
+- **图标**：统一 24×24 线性图标，使用 `currentColor` 描边；优先复用 `<symbol>` 雪碧图（`<svg class="icon"><use href="#i-xxx"></use></svg>`），不在模板中重复内联路径。
+- **表单**：输入框使用 `--canvas` 底色 + `--hairline-strong` 描边，聚焦时描边变 `--primary` 并带 3px 柔光。
+- **弹窗**：`.modal-overlay > .modal`，顶部 3px 朱砂线；打开时 0.2s 淡入 + 0.28s 上移；确认框危险操作在勾选确认前禁用提交。
+- **Toast**：右上角浮层，左侧 3px 语义色条 + 印章字，3s（错误 5s）自动消失，悬停暂停，点击可关闭。
+- **状态**：空状态用牌匾/卷封意象；加载中用旋转 `.loading` 或进度条；错误信息统一「标题 + 原因 + 下一步」。
+- **目录树**：选中项左侧 3px 朱砂竖条 + 渐变底；筛选命中用 `<mark>` 金色底；特殊文件夹（撤回 / 备份 / 日志）有专属颜色与徽标。
+
+## 6. 动效
+
+- 缓动：`--ease-out: cubic-bezier(0.22, 0.8, 0.24, 1)`。
+- 时长令牌：`--duration-fast: 0.15s`、`--duration-base: 0.22s`、`--duration-slow: 0.32s`。
+- 时长：控件反馈 0.15–0.2s，弹窗 0.28s，进度条流光 1.6s，牌匾火花 0.68s / 主题词 2.4s，骨架屏 1.4s。
+- 必须遵守 `prefers-reduced-motion: reduce`：关闭位移、旋转、火花动画。
+
+## 7. 交互与可访问性
+
+- 所有可点击元素可键盘到达，`:focus-visible` 使用 `--focus-ring`。
+- 图标按钮带 `aria-label` / `title`；对话框 `role="dialog" aria-modal="true"`；统计标签使用 `role="tablist/tab/tabpanel"`。
+- 快捷键：`Esc` 关闭最上层浮层；`Ctrl+K` 或 `/` 聚焦侧栏筛选；`Ctrl+F` 聚焦 Word 搜索；目录树支持方向键与 Home/End。
+- 破坏性操作（移动音频、删除段落、恢复覆盖）统一使用二次确认弹层，先列清单、再勾选确认。
+
+## 8. 代码约定
+
+- HTML 中不出现内联 `onclick` / `oninput` / `onchange`，统一通过 `data-action` 与事件委托绑定。
+- HTML 模板中不写内联 `style="..."`，样式落到语义 class；动态尺寸（进度宽度、饼图角度、树缩进）通过 CSS 自定义属性传入。
+- 所有拼接进 HTML 的动态文本必须经过 `escapeHtml`；用户可控值不得拼进 JS 事件字符串。
+- CSS 分层：基础重置 → 令牌 → 布局 → 组件 → 弹层 → 响应式 / 动效降级；重复选择器必须合并，不靠后写规则覆盖前写规则。

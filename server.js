@@ -7,61 +7,35 @@ const JSZip = require('jszip');
 const crypto = require('crypto');
 
 const app = express();
-const HOST = process.env.HOST || '127.0.0.1';
-const parsedStartPort = Number.parseInt(process.env.PORT || '3000', 10);
-const START_PORT = Number.isInteger(parsedStartPort) && parsedStartPort > 0 && parsedStartPort < 65536 ? parsedStartPort : 3000;
-const defaultMaxPort = Math.min(65535, START_PORT + 10);
-const parsedMaxPort = Number.parseInt(process.env.MAX_PORT || String(defaultMaxPort), 10);
-const MAX_PORT = Number.isInteger(parsedMaxPort) && parsedMaxPort >= START_PORT && parsedMaxPort < 65536 ? parsedMaxPort : defaultMaxPort;
-const STATE_FILE = process.env.FILE_MANAGER_STATE_FILE || path.join(__dirname, '.file-manager-state.json');
-const ERROR_LOG = process.env.FILE_MANAGER_ERROR_LOG || path.join(__dirname, '启动错误.log');
+const {
+  HOST,
+  START_PORT,
+  MAX_PORT,
+  STATE_FILE,
+  ERROR_LOG,
+  DEFAULT_ROOT,
+  AUDIO_MIME_TYPES,
+  AUDIO_FORMAT_DETAILS,
+  AUDIO_EXTENSIONS,
+  WORD_EXTENSIONS,
+  EPISODE_NAME_PATTERN,
+  SKIPPED_DIRECTORIES,
+  DASHBOARD_SKIPPED_DIRECTORIES,
+  PREVIEW_LIMITS,
+  EXCEL_PREVIEW_LIMITS,
+  TREE_PAGE_SIZE,
+  TREE_ENTRY_LIMIT,
+  TREE_CACHE_TTL_MS,
+  TREE_CACHE_MAX_DIRECTORIES,
+  TREE_STAT_CONCURRENCY,
+  LOG_VIEW_LIMIT,
+  LOG_VIEW_MAX_LINES,
+  OFFICE_ZIP_LIMITS
+} = require('./config');
+const { toPosix, resolveRoot, assertWithinRoot, isSamePath } = require('./lib/path-guard');
+const { openSseStream } = require('./lib/sse');
 const SHUTDOWN_TOKEN = crypto.randomBytes(24).toString('hex');
 
-// 默认根目录：当前文件夹的上级目录
-const DEFAULT_ROOT = path.resolve(__dirname, '..');
-const AUDIO_MIME_TYPES = Object.freeze({
-  '.mp3': 'audio/mpeg',
-  '.wav': 'audio/wav',
-  '.m4a': 'audio/mp4',
-  '.aac': 'audio/aac',
-  '.flac': 'audio/flac',
-  '.ogg': 'audio/ogg',
-  '.wma': 'audio/x-ms-wma'
-});
-const AUDIO_FORMAT_DETAILS = Object.freeze({
-  '.wav': {
-    introduction: 'WAV 通常保存未压缩的 PCM 音频，保留完整波形，适合录音、剪辑和归档。',
-    comparison: '相比 MP3、AAC、M4A，WAV 通常更大，但没有有损压缩；相比 FLAC，同为无损时 WAV 通常更大，但编辑兼容性更直接。'
-  }
-});
-const AUDIO_EXTENSIONS = new Set(Object.keys(AUDIO_MIME_TYPES));
-const WORD_EXTENSIONS = new Set(['.doc', '.docx']);
-const EPISODE_NAME_PATTERN = /第\s*\d+\s*集/;
-const SKIPPED_DIRECTORIES = new Set(['node_modules', '撤回文件夹', '备份文件夹', '操作日志']);
-const DASHBOARD_SKIPPED_DIRECTORIES = new Set(['node_modules', '操作日志']);
-const PREVIEW_LIMITS = {
-  word: 50 * 1024 * 1024,
-  excel: 25 * 1024 * 1024,
-  text: 5 * 1024 * 1024,
-  image: 20 * 1024 * 1024
-};
-const EXCEL_PREVIEW_LIMITS = {
-  sheets: 50,
-  rowsPerSheet: 10000,
-  columnsPerSheet: 500,
-  cellsTotal: 200000
-};
-const TREE_PAGE_SIZE = 500;
-const TREE_ENTRY_LIMIT = 20000;
-const TREE_CACHE_TTL_MS = 30000;
-const TREE_CACHE_MAX_DIRECTORIES = 20;
-const LOG_VIEW_LIMIT = PREVIEW_LIMITS.text;
-const LOG_VIEW_MAX_LINES = 10000;
-const OFFICE_ZIP_LIMITS = {
-  entries: 5000,
-  totalUncompressed: 200 * 1024 * 1024,
-  singleEntry: 100 * 1024 * 1024
-};
 const directoryEntryCache = new Map();
 const activeTaskLocks = new Set();
 let activeMutationCount = 0;
@@ -85,52 +59,18 @@ app.use((req, res, next) => {
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 app.use('/libs', express.static(path.join(__dirname, 'libs'), { dotfiles: 'deny' }));
 
-function toPosix(filePath) {
-  return filePath.replace(/\\/g, '/');
+const YIELD_EVERY_FILES = 50;
+
+function yieldToEventLoop() {
+  return new Promise(resolve => setImmediate(resolve));
 }
 
-function resolveRoot(inputRoot) {
-  const requested = path.resolve(inputRoot || DEFAULT_ROOT);
-  if (!fs.existsSync(requested) || !fs.statSync(requested).isDirectory()) {
-    throw new Error('管理目录不存在或不是文件夹');
-  }
-  return fs.realpathSync(requested);
+function isIgnoredEntryName(name) {
+  return name.startsWith('.') || name.startsWith('~$');
 }
 
-function assertWithinRoot(rootDir, targetPath, options = {}) {
-  const { mustExist = true, type } = options;
-  const realRoot = fs.realpathSync(rootDir);
-  const resolvedTarget = path.resolve(targetPath);
-  const targetExists = fs.existsSync(resolvedTarget);
-  if (mustExist && !targetExists) throw new Error('目标路径不存在');
-
-  let checkedTarget;
-  if (targetExists) {
-    checkedTarget = fs.realpathSync(resolvedTarget);
-  } else {
-    const missingParts = [];
-    let existingAncestor = resolvedTarget;
-    while (!fs.existsSync(existingAncestor)) {
-      const parent = path.dirname(existingAncestor);
-      if (parent === existingAncestor) throw new Error('无法解析目标路径');
-      missingParts.unshift(path.basename(existingAncestor));
-      existingAncestor = parent;
-    }
-    checkedTarget = path.join(fs.realpathSync(existingAncestor), ...missingParts);
-  }
-  const relative = path.relative(realRoot, checkedTarget);
-
-  if (relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) {
-    throw new Error('目标路径超出当前管理目录');
-  }
-
-  if (mustExist && type) {
-    const stats = fs.statSync(checkedTarget);
-    if (type === 'file' && !stats.isFile()) throw new Error('目标不是文件');
-    if (type === 'directory' && !stats.isDirectory()) throw new Error('目标不是文件夹');
-  }
-
-  return checkedTarget;
+function isProjectDirectory(fullPath) {
+  return isSamePath(fullPath, __dirname);
 }
 
 function createTaskId(prefix) {
@@ -505,22 +445,22 @@ function tryWriteLog(rootDir, action, details) {
   }
 }
 
-function readUtf8Tail(filePath, maxBytes, maxLines) {
-  const stats = fs.statSync(filePath);
+async function readUtf8Tail(filePath, maxBytes, maxLines) {
+  const stats = await fs.promises.stat(filePath);
   let content;
   let truncatedBySize = false;
   if (stats.size <= maxBytes) {
-    content = fs.readFileSync(filePath, 'utf8');
+    content = await fs.promises.readFile(filePath, 'utf8');
   } else {
     const start = Math.max(0, stats.size - maxBytes);
     const length = stats.size - start;
     const buffer = Buffer.alloc(length);
-    const fd = fs.openSync(filePath, 'r');
+    const handle = await fs.promises.open(filePath, 'r');
     let bytesRead = 0;
     try {
-      bytesRead = fs.readSync(fd, buffer, 0, length, start);
+      ({ bytesRead } = await handle.read(buffer, 0, length, start));
     } finally {
-      fs.closeSync(fd);
+      await handle.close();
     }
     content = buffer.subarray(0, bytesRead).toString('utf8');
     const firstLineBreak = content.indexOf('\n');
@@ -564,7 +504,7 @@ app.get('/api/logs', (req, res) => {
 });
 
 // ========== API: 读取指定日志文件 ==========
-app.get('/api/logs/:filename', (req, res) => {
+app.get('/api/logs/:filename', async (req, res) => {
   try {
     const rootDir = resolveRoot(req.query.root);
     const filename = req.params.filename;
@@ -576,7 +516,7 @@ app.get('/api/logs/:filename', (req, res) => {
     if (!fs.existsSync(logFile)) {
       return res.json({ success: false, error: '日志文件不存在' });
     }
-    const result = readUtf8Tail(logFile, LOG_VIEW_LIMIT, LOG_VIEW_MAX_LINES);
+    const result = await readUtf8Tail(logFile, LOG_VIEW_LIMIT, LOG_VIEW_MAX_LINES);
     res.json({ success: true, ...result, filename: req.params.filename, limit: LOG_VIEW_LIMIT });
   } catch (e) {
     res.json({ success: false, error: e.message });
@@ -608,7 +548,7 @@ async function readDirectoryEntries(dirPath) {
       throw error;
     }
     if (inspected % 500 === 0) await new Promise(resolve => setImmediate(resolve));
-    if (entry.name.startsWith('.') || entry.name.startsWith('~$') || entry.name === 'node_modules') continue;
+    if (isIgnoredEntryName(entry.name) || entry.name === 'node_modules') continue;
     if (entry.isSymbolicLink() || (!entry.isDirectory() && !entry.isFile())) continue;
     if (path.resolve(dirPath, entry.name) === path.resolve(__dirname)) continue;
     entries.push(entry);
@@ -634,32 +574,49 @@ async function readDirectoryEntries(dirPath) {
   return { entries, directoryMtimeMs };
 }
 
+async function mapWithConcurrency(items, concurrency, worker) {
+  const results = new Array(items.length);
+  let nextIndex = 0;
+  async function run() {
+    while (nextIndex < items.length) {
+      const index = nextIndex++;
+      results[index] = await worker(items[index], index);
+    }
+  }
+  const workerCount = Math.min(Math.max(1, concurrency), items.length);
+  await Promise.all(Array.from({ length: workerCount }, run));
+  return results;
+}
+
+async function inspectTreeEntry(dirPath, rootPath, entry) {
+  const fullPath = path.join(dirPath, entry.name);
+  try {
+    const stats = await fs.promises.lstat(fullPath);
+    if (stats.isSymbolicLink()) return null;
+    const common = {
+      name: entry.name,
+      path: toPosix(path.relative(rootPath, fullPath)),
+      fullPath: toPosix(fullPath)
+    };
+    if (stats.isDirectory()) return { child: { ...common, type: 'directory', children: null, ...fileVersion(stats) } };
+    if (stats.isFile()) return { child: { ...common, type: 'file', ext: path.extname(entry.name).toLowerCase(), ...fileVersion(stats) } };
+    return null;
+  } catch (e) {
+    return { skipped: { path: toPosix(fullPath), error: e.message } };
+  }
+}
+
 async function buildDirectoryLevel(dirPath, rootPath, offset = 0) {
   const skipped = [];
   const children = [];
   const { entries, directoryMtimeMs } = await readDirectoryEntries(dirPath);
   const safeOffset = Number.isInteger(offset) && offset >= 0 ? offset : 0;
   const pageEntries = entries.slice(safeOffset, safeOffset + TREE_PAGE_SIZE);
-
-  for (const entry of pageEntries) {
-    const fullPath = path.join(dirPath, entry.name);
-
-    try {
-      const stats = await fs.promises.lstat(fullPath);
-      if (stats.isSymbolicLink()) continue;
-      const common = {
-        name: entry.name,
-        path: toPosix(path.relative(rootPath, fullPath)),
-        fullPath: toPosix(fullPath)
-      };
-      if (stats.isDirectory()) {
-        children.push({ ...common, type: 'directory', children: null });
-      } else if (stats.isFile()) {
-        children.push({ ...common, type: 'file', ext: path.extname(entry.name).toLowerCase(), ...fileVersion(stats) });
-      }
-    } catch (e) {
-      skipped.push({ path: toPosix(fullPath), error: e.message });
-    }
+  const inspected = await mapWithConcurrency(pageEntries, TREE_STAT_CONCURRENCY, entry => inspectTreeEntry(dirPath, rootPath, entry));
+  for (const result of inspected) {
+    if (!result) continue;
+    if (result.child) children.push(result.child);
+    if (result.skipped) skipped.push(result.skipped);
   }
 
   return {
@@ -710,7 +667,7 @@ app.get('/api/tree', async (req, res) => {
 });
 
 // ========== API: 音频分段读取 ==========
-app.get('/api/media', (req, res) => {
+app.get('/api/media', async (req, res) => {
   let fileSize = 0;
   try {
     const rootDir = resolveRoot(req.query.root);
@@ -719,7 +676,7 @@ app.get('/api/media', (req, res) => {
     const ext = path.extname(filePath).toLowerCase();
     if (!AUDIO_EXTENSIONS.has(ext)) return res.status(415).end();
 
-    const stats = fs.statSync(filePath);
+    const stats = await fs.promises.stat(filePath);
     fileSize = stats.size;
     const range = parseAudioRange(req.headers.range, fileSize);
     if (req.headers.range && !range) {
@@ -763,7 +720,7 @@ app.get('/api/preview', async (req, res) => {
     if (!req.query.path) return res.json({ success: false, error: '文件不存在' });
     const filePath = assertWithinRoot(rootDir, req.query.path, { type: 'file' });
     const ext = path.extname(filePath).toLowerCase();
-    const fileStats = fs.statSync(filePath);
+    const fileStats = await fs.promises.stat(filePath);
     const metadata = fileVersion(fileStats);
     const previewKind = getPreviewKind(ext);
     if (ext === '.doc') {
@@ -793,7 +750,7 @@ app.get('/api/preview', async (req, res) => {
         ...metadata
       });
     } else if (ext === '.xlsx' || ext === '.xls') {
-      const buffer = fs.readFileSync(filePath);
+      const buffer = await fs.promises.readFile(filePath);
       const { sheets, styledSheets } = renderExcelWorkbook(buffer);
       res.json({
         success: true,
@@ -804,7 +761,7 @@ app.get('/api/preview', async (req, res) => {
         ...metadata
       });
     } else if (ext === '.docx') {
-      const buf = fs.readFileSync(filePath);
+      const buf = await fs.promises.readFile(filePath);
       const zip = await loadOfficeZip(buf, 'Word 文档');
       const base64 = buf.toString('base64');
       const mammothResult = await mammoth.convertToHtml({ buffer: buf }, {
@@ -870,10 +827,10 @@ app.get('/api/preview', async (req, res) => {
       } catch(e) { /* ignore heading extraction errors */ }
       res.json({ success: true, type: 'word', data: base64, html: mammothResult.value, headings, fileName: path.basename(filePath), ...metadata });
     } else if (['.txt', '.md', '.json', '.csv', '.log', '.xml', '.html', '.css', '.js'].includes(ext)) {
-      const content = fs.readFileSync(filePath, 'utf-8');
+      const content = await fs.promises.readFile(filePath, 'utf-8');
       res.json({ success: true, type: 'text', data: content, fileName: path.basename(filePath), ...metadata });
     } else if (['.png', '.jpg', '.jpeg', '.gif', '.bmp', '.webp', '.svg'].includes(ext)) {
-      const base64 = fs.readFileSync(filePath).toString('base64');
+      const base64 = (await fs.promises.readFile(filePath)).toString('base64');
       const mime = ext === '.svg' ? 'image/svg+xml' : `image/${ext.slice(1)}`;
       res.json({ success: true, type: 'image', data: `data:${mime};base64,${base64}`, fileName: path.basename(filePath), ...metadata });
     }
@@ -881,12 +838,6 @@ app.get('/api/preview', async (req, res) => {
     res.json({ success: false, error: e.message });
   }
 });
-
-function writeSse(res, data) {
-  if (!res.destroyed && !res.writableEnded) {
-    res.write(`data: ${JSON.stringify(data)}\n\n`);
-  }
-}
 
 async function collectMatchingFiles(dirPath, matcher, options = {}) {
   const { skipped = [], stats = { scannedFiles: 0, scannedDirectories: 0 }, onProgress, isCancelled } = options;
@@ -904,12 +855,12 @@ async function collectMatchingFiles(dirPath, matcher, options = {}) {
 
   for (const entry of entries) {
     if (isCancelled && isCancelled()) return { files: results, skipped, stats, cancelled: true };
-    if (entry.name.startsWith('.') || entry.name.startsWith('~$')) continue;
+    if (isIgnoredEntryName(entry.name)) continue;
     const fullPath = path.join(dirPath, entry.name);
     if (entry.isSymbolicLink()) continue;
     if (entry.isDirectory()) {
       if (SKIPPED_DIRECTORIES.has(entry.name)) continue;
-      if (path.resolve(fullPath) === path.resolve(__dirname)) continue;
+      if (isProjectDirectory(fullPath)) continue;
       const nested = await collectMatchingFiles(fullPath, matcher, { skipped, stats, onProgress, isCancelled });
       for (const nestedFile of nested.files) results.push(nestedFile);
       if (nested.cancelled) return { files: results, skipped, stats, cancelled: true };
@@ -919,7 +870,7 @@ async function collectMatchingFiles(dirPath, matcher, options = {}) {
         onProgress({ current: stats.scannedFiles, total: 0, file: entry.name, phase: 'discover' });
       }
       if (matcher(fullPath, entry.name)) results.push(fullPath);
-      if (stats.scannedFiles % 50 === 0) await new Promise(resolve => setImmediate(resolve));
+      if (stats.scannedFiles % YIELD_EVERY_FILES === 0) await yieldToEventLoop();
     }
   }
 
@@ -930,14 +881,6 @@ async function findRevokedAudioFiles(rootDir, options = {}) {
   return collectMatchingFiles(rootDir, (fullPath, name) => {
     return name.includes('撤回') && AUDIO_EXTENSIONS.has(path.extname(fullPath).toLowerCase());
   }, options);
-}
-
-function createCancellationState(res) {
-  const state = { cancelled: false };
-  res.on('close', () => {
-    if (!res.writableEnded) state.cancelled = true;
-  });
-  return state;
 }
 
 function createDashboardModuleSummary() {
@@ -992,13 +935,6 @@ async function collectDashboardStats(rootDir, options = {}) {
   const skipped = [];
   const stats = { scannedFiles: 0, scannedDirectories: 0, excludedDirectories: 0 };
   const projectDir = path.resolve(__dirname);
-  const samePath = (left, right) => {
-    const normalizedLeft = path.resolve(left);
-    const normalizedRight = path.resolve(right);
-    return process.platform === 'win32'
-      ? normalizedLeft.toLowerCase() === normalizedRight.toLowerCase()
-      : normalizedLeft === normalizedRight;
-  };
   const pending = [{ dirPath: rootDir, moduleName: dashboardRootModule(rootDir) }];
 
   while (pending.length > 0) {
@@ -1008,7 +944,7 @@ async function collectDashboardStats(rootDir, options = {}) {
     let entries;
     try {
       safeDirectory = assertWithinRoot(rootDir, current.dirPath, { type: 'directory' });
-      if (!samePath(safeDirectory, rootDir) && samePath(safeDirectory, projectDir)) {
+      if (!isSamePath(safeDirectory, rootDir) && isSamePath(safeDirectory, projectDir)) {
         stats.excludedDirectories++;
         continue;
       }
@@ -1021,14 +957,14 @@ async function collectDashboardStats(rootDir, options = {}) {
 
     for (const entry of entries) {
       if (isCancelled && isCancelled()) return { cancelled: true, modules, episodes, audio, skipped, stats };
-      if (entry.name.startsWith('.') || entry.name.startsWith('~$')) continue;
+      if (isIgnoredEntryName(entry.name)) continue;
       const fullPath = path.join(safeDirectory, entry.name);
 
       if (entry.isSymbolicLink()) {
         stats.excludedDirectories++;
         continue;
       }
-      if (entry.isDirectory() && (DASHBOARD_SKIPPED_DIRECTORIES.has(entry.name) || samePath(fullPath, projectDir))) {
+      if (entry.isDirectory() && (DASHBOARD_SKIPPED_DIRECTORIES.has(entry.name) || isSamePath(fullPath, projectDir))) {
         stats.excludedDirectories++;
         continue;
       }
@@ -1085,7 +1021,7 @@ async function collectDashboardStats(rootDir, options = {}) {
           phase: 'discover'
         });
       }
-      if (stats.scannedFiles % 50 === 0) await new Promise(resolve => setImmediate(resolve));
+      if (stats.scannedFiles % YIELD_EVERY_FILES === 0) await yieldToEventLoop();
     }
   }
 
@@ -1093,17 +1029,16 @@ async function collectDashboardStats(rootDir, options = {}) {
 }
 
 app.post('/api/dashboard-stats', async (req, res) => {
-  res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', 'Connection': 'keep-alive' });
-  const cancellation = createCancellationState(res);
+  const { cancellation, send } = openSseStream(res);
 
   try {
     const rootDir = resolveRoot(req.body.root);
     const result = await collectDashboardStats(rootDir, {
       isCancelled: () => cancellation.cancelled,
-      onProgress: progress => writeSse(res, { type: 'progress', ...progress })
+      onProgress: progress => send({ type: 'progress', ...progress })
     });
     if (result.cancelled || cancellation.cancelled) return res.end();
-    writeSse(res, {
+    send({
       type: 'done',
       success: true,
       generatedAt: new Date().toISOString(),
@@ -1116,20 +1051,19 @@ app.post('/api/dashboard-stats', async (req, res) => {
       audio: result.audio
     });
   } catch (e) {
-    writeSse(res, { type: 'done', success: false, error: e.message });
+    send({ type: 'done', success: false, error: e.message });
   }
   res.end();
 });
 
 app.post('/api/scan-revoked-audio', async (req, res) => {
-  res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', 'Connection': 'keep-alive' });
-  const cancellation = createCancellationState(res);
+  const { cancellation, send } = openSseStream(res);
 
   try {
     const rootDir = resolveRoot(req.body.root);
     const scan = await findRevokedAudioFiles(rootDir, {
       isCancelled: () => cancellation.cancelled,
-      onProgress: progress => writeSse(res, { type: 'progress', ...progress })
+      onProgress: progress => send({ type: 'progress', ...progress })
     });
     if (scan.cancelled || cancellation.cancelled) return res.end();
 
@@ -1138,7 +1072,7 @@ app.post('/api/scan-revoked-audio', async (req, res) => {
     for (let i = 0; i < scan.files.length; i++) {
       if (cancellation.cancelled) return res.end();
       const file = scan.files[i];
-      writeSse(res, { type: 'progress', phase: 'fingerprint', current: i + 1, total: scan.files.length, file: path.basename(file) });
+      send({ type: 'progress', phase: 'fingerprint', current: i + 1, total: scan.files.length, file: path.basename(file) });
       try {
         const stats = await fs.promises.stat(file);
         const sha256 = await hashFileSha256(file, () => cancellation.cancelled);
@@ -1160,7 +1094,7 @@ app.post('/api/scan-revoked-audio', async (req, res) => {
       }
       if ((i + 1) % 10 === 0) await new Promise(resolve => setImmediate(resolve));
     }
-    writeSse(res, {
+    send({
       type: 'done',
       success: true,
       data,
@@ -1170,7 +1104,7 @@ app.post('/api/scan-revoked-audio', async (req, res) => {
       errors
     });
   } catch (e) {
-    writeSse(res, { type: 'done', success: false, error: e.message });
+    send({ type: 'done', success: false, error: e.message });
   }
   res.end();
 });
@@ -1208,7 +1142,7 @@ async function checkCandidateVersion(filePath, candidate, options = {}) {
 app.post('/api/move-revoked', async (req, res) => {
   const finishMutation = beginMutation();
   let releaseTaskLock = null;
-  res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', 'Connection': 'keep-alive' });
+  const { send } = openSseStream(res);
 
   try {
     const rootDir = resolveRoot(req.body.root);
@@ -1229,7 +1163,7 @@ app.post('/api/move-revoked', async (req, res) => {
     for (let i = 0; i < requestedItems.length; i++) {
       const candidate = requestedItems[i] || {};
       const candidateName = typeof candidate.file === 'string' ? candidate.file : '(未知文件)';
-      writeSse(res, { type: 'progress', current: i + 1, total: requestedItems.length, file: path.basename(candidateName) });
+      send({ type: 'progress', current: i + 1, total: requestedItems.length, file: path.basename(candidateName) });
 
       let file;
       try {
@@ -1353,7 +1287,7 @@ app.post('/api/move-revoked', async (req, res) => {
       tryWriteLog(rootDir, '移动撤回音频-警告', warnings.map(item => `${item.file}: ${item.reason}`).join('; '));
     }
 
-    writeSse(res, {
+    send({
       type: 'done',
       success: true,
       moved,
@@ -1366,7 +1300,7 @@ app.post('/api/move-revoked', async (req, res) => {
       summary: { success: moved.length, skipped: skipped.length, failed: errors.length }
     });
   } catch (e) {
-    writeSse(res, { type: 'done', success: false, error: e.message });
+    send({ type: 'done', success: false, error: e.message });
   } finally {
     if (releaseTaskLock) releaseTaskLock();
     finishMutation();
@@ -1412,14 +1346,13 @@ async function checkWordForKeywords(filePath, options = {}) {
 }
 
 app.post('/api/find-keywords', async (req, res) => {
-  res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', 'Connection': 'keep-alive' });
-  const cancellation = createCancellationState(res);
+  const { cancellation, send } = openSseStream(res);
 
   try {
     const rootDir = resolveRoot(req.body.root);
     const scan = await findWordFiles(rootDir, {
       isCancelled: () => cancellation.cancelled,
-      onProgress: progress => writeSse(res, { type: 'progress', ...progress })
+      onProgress: progress => send({ type: 'progress', ...progress })
     });
     if (scan.cancelled || cancellation.cancelled) return res.end();
     const wordFiles = scan.files;
@@ -1429,7 +1362,7 @@ app.post('/api/find-keywords', async (req, res) => {
     for (let i = 0; i < wordFiles.length; i++) {
       if (cancellation.cancelled) return res.end();
       const file = wordFiles[i];
-      writeSse(res, { type: 'progress', phase: 'inspect', current: i + 1, total: wordFiles.length, file: path.basename(file) });
+      send({ type: 'progress', phase: 'inspect', current: i + 1, total: wordFiles.length, file: path.basename(file) });
       try {
         const match = await checkWordForKeywords(file, { isCancelled: () => cancellation.cancelled });
         if (match) {
@@ -1443,7 +1376,7 @@ app.post('/api/find-keywords', async (req, res) => {
       }
     }
 
-    writeSse(res, {
+    send({
       type: 'done',
       success: true,
       data: results,
@@ -1454,7 +1387,7 @@ app.post('/api/find-keywords', async (req, res) => {
       errors
     });
   } catch (e) {
-    writeSse(res, { type: 'done', success: false, error: e.message });
+    send({ type: 'done', success: false, error: e.message });
   }
   res.end();
 });
@@ -1643,7 +1576,7 @@ async function removeContentFromLine(filePath, rootDir, taskId, candidate, onBac
 app.post('/api/remove-content', async (req, res) => {
   const finishMutation = beginMutation();
   let releaseTaskLock = null;
-  res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', 'Connection': 'keep-alive' });
+  const { send } = openSseStream(res);
 
   try {
     const rootDir = resolveRoot(req.body.root);
@@ -1700,7 +1633,7 @@ app.post('/api/remove-content', async (req, res) => {
     for (let i = 0; i < targetFiles.length; i++) {
       const { file, candidate } = targetFiles[i];
       let recordedManifestItem = null;
-      writeSse(res, { type: 'progress', phase: 'process', current: i + 1, total: targetFiles.length, file: path.basename(file) });
+      send({ type: 'progress', phase: 'process', current: i + 1, total: targetFiles.length, file: path.basename(file) });
       try {
         const latestVersion = await checkCandidateVersion(file, candidate, { metadataOnly: true });
         if (latestVersion.changed) {
@@ -1766,7 +1699,7 @@ app.post('/api/remove-content', async (req, res) => {
       if (logWarning && !warnings.includes(logWarning)) warnings.push(logWarning);
     }
 
-    writeSse(res, {
+    send({
       type: 'done',
       success: true,
       data: results,
@@ -1776,7 +1709,7 @@ app.post('/api/remove-content', async (req, res) => {
       summary: { success: modified.length, skipped: skipped.length, failed: failed.length }
     });
   } catch (e) {
-    writeSse(res, { type: 'done', success: false, error: e.message });
+    send({ type: 'done', success: false, error: e.message });
   } finally {
     if (releaseTaskLock) releaseTaskLock();
     finishMutation();

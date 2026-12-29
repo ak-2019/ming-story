@@ -389,7 +389,8 @@ test('知行合一牌匾复用同一组件且页面脚本可编译', () => {
     .map(match => match[1])
     .filter(script => script.trim());
 
-  assert.match(page, /id="brandMottoButton"[^>]+onclick="openMottoOverlay\(\)"/);
+  assert.match(page, /id="brandMottoButton"[^>]+data-action="open-motto"/);
+  assert.doesNotMatch(page, /\son(?:click|change|input|keydown)="/);
   assert.match(page, /id="welcomeMottoMount"/);
   assert.match(page, /id="overlayMottoMount"/);
   assert.equal((page.match(/function createMottoPlaque\(/g) || []).length, 1);
