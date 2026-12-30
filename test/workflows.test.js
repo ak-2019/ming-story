@@ -547,6 +547,10 @@ test('时间轴纪年包含 17 个年号、谥号、皇帝档案与大事记数�
   assert.match(page, /--spot-x/);
   assert.match(page, /chronology-years-wrap \{/);
   assert.match(page, /grid-template-rows 0\.26s/);
+  assert.match(page, /class="welcome-quick-grid"/);
+  assert.match(page, /id="welcomeRecentMount"/);
+  assert.match(page, /function refreshWelcomeRecent\(\)/);
+  assert.match(page, /'welcome-recent': el => previewFile\(el\.dataset\.path, el\.dataset\.file\)/);
   assert.match(page, /globalSearchState\.requestId\+\+;/);
   assert.match(page, /function isValidChronologyEras\(eras\)/);
   assert.match(page, /snapshot\.eras = chronologyCustomData\.eras/);

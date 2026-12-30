@@ -924,6 +924,7 @@
       }
       audioGlobalList = { root: '', items: [] };
       resetChronologyEpisodes();
+      if (currentContentView === 'placeholder' && document.getElementById('welcomeRecentMount')) refreshWelcomeRecent();
       if (!rootChanged && currentContentView === 'chronology') {
         loadChronologyEpisodes();
       }

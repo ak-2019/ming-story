@@ -284,9 +284,12 @@
     .motto-plaque-crest.bottom { bottom: -9px; transform: translateX(-50%) rotate(180deg); }
     .motto-plaque.compact .motto-plaque-crest::after { background: rgba(247,243,235,0.82); }
 
-    .welcome-placeholder {
-      justify-content: flex-start;
-      padding-top: 18px;
+    .preview-placeholder.welcome-placeholder {
+      justify-content: center;
+      gap: 18px;
+      height: auto;
+      min-height: 100%;
+      padding: 26px 24px 36px;
     }
 
     .welcome-motto-slot {
@@ -296,16 +299,204 @@
       flex: 0 0 auto;
     }
 
-    .welcome-copy {
+    .preview-placeholder.welcome-placeholder .welcome-copy {
       display: flex;
-      flex: 1;
+      flex: 0 0 auto;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       width: 100%;
       min-height: 0;
-      gap: 12px;
-      padding-bottom: 70px;
+      gap: 8px;
+      padding-bottom: 0;
+    }
+
+    .preview-placeholder.welcome-placeholder .welcome-copy svg {
+      width: 34px;
+      height: 34px;
+      opacity: 0.28;
+    }
+
+    .preview-placeholder.welcome-placeholder .welcome-copy-title {
+      font-family: var(--font-serif);
+      font-size: 16px;
+      letter-spacing: 1px;
+      color: var(--ink-muted);
+    }
+
+    .preview-placeholder.welcome-placeholder .welcome-copy-sub {
+      color: var(--ink-subtle);
+      font-size: 12px;
+      line-height: 1.8;
+      text-align: center;
+    }
+
+    .welcome-quick,
+    .welcome-recent {
+      width: 100%;
+      max-width: 760px;
+    }
+
+    .welcome-section-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      margin-bottom: 10px;
+      color: var(--ink-subtle);
+      font-size: 11.5px;
+      letter-spacing: 2px;
+    }
+
+    .welcome-section-title::before,
+    .welcome-section-title::after {
+      content: '';
+      height: 1px;
+      flex: 1;
+      background: linear-gradient(90deg, transparent, var(--hairline-strong));
+    }
+
+    .welcome-section-title::after {
+      background: linear-gradient(90deg, var(--hairline-strong), transparent);
+    }
+
+    .welcome-quick-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .welcome-quick-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      padding: 11px 12px;
+      border: 1px solid var(--hairline);
+      border-radius: 7px;
+      background: var(--panel-top);
+      color: var(--ink);
+      font-family: 'Microsoft YaHei', sans-serif;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: var(--shadow-sm);
+      animation: welcome-card-in 0.36s var(--ease-out) backwards;
+      transition: transform 0.18s var(--ease-out), border-color 0.18s, box-shadow 0.18s, background-color 0.18s;
+    }
+
+    .welcome-quick-card:nth-child(2) { animation-delay: 0.04s; }
+    .welcome-quick-card:nth-child(3) { animation-delay: 0.08s; }
+    .welcome-quick-card:nth-child(4) { animation-delay: 0.12s; }
+    .welcome-quick-card:nth-child(5) { animation-delay: 0.16s; }
+    .welcome-quick-card:nth-child(6) { animation-delay: 0.2s; }
+
+    .welcome-quick-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--primary);
+      background: var(--canvas);
+      box-shadow: var(--shadow-md);
+    }
+
+    .welcome-quick-card:active { transform: translateY(0) scale(0.985); }
+    .welcome-quick-card:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+    .welcome-quick-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      flex: 0 0 auto;
+      border: 1px solid var(--primary-muted);
+      border-radius: 6px;
+      background: var(--primary-muted);
+      color: var(--primary);
+    }
+
+    .preview-placeholder.welcome-placeholder .welcome-quick-icon svg {
+      width: 16px;
+      height: 16px;
+      opacity: 1;
+      stroke: currentColor;
+    }
+
+    .welcome-quick-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .welcome-quick-copy strong {
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+
+    .welcome-quick-copy small {
+      overflow: hidden;
+      color: var(--ink-subtle);
+      font-size: 11px;
+      line-height: 1.4;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .welcome-quick-card:hover .welcome-quick-copy strong { color: var(--primary); }
+
+    .welcome-recent-list {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .welcome-recent-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 230px;
+      padding: 5px 10px;
+      border: 1px solid var(--hairline);
+      border-radius: 999px;
+      background: var(--surface-1);
+      color: var(--ink-muted);
+      font-family: 'Microsoft YaHei', sans-serif;
+      font-size: 12px;
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s, background-color 0.15s, transform 0.15s var(--ease-out);
+    }
+
+    .welcome-recent-item:hover {
+      border-color: var(--primary);
+      background: var(--primary-muted);
+      color: var(--primary);
+      transform: translateY(-1px);
+    }
+
+    .welcome-recent-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .welcome-recent-icon {
+      display: inline-flex;
+      flex: 0 0 auto;
+      color: var(--primary);
+    }
+
+    .preview-placeholder.welcome-placeholder .welcome-recent-icon svg {
+      width: 13px;
+      height: 13px;
+      opacity: 0.85;
+      stroke: currentColor;
+    }
+
+    @keyframes welcome-card-in {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: none; }
     }
 
     @keyframes motto-overlay-enter {
@@ -1674,8 +1865,10 @@
       .current-root-label { display: none; }
       .header-actions { gap: 4px; }
       .preview-area { padding: 18px 14px; }
-      .welcome-placeholder { padding-top: 8px; }
-      .welcome-copy { padding-bottom: 36px; }
+      .preview-placeholder.welcome-placeholder { padding: 16px 16px 28px; gap: 14px; }
+      .welcome-quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .welcome-quick-copy small { display: none; }
+      .welcome-recent-item { max-width: 100%; }
       .motto-overlay { padding: 16px; }
       .motto-plaque { width: min(520px, 94vw); min-height: 174px; padding: 32px 38px; }
       .motto-plaque .motto-plaque-character { font-size: 52px; }
@@ -3136,6 +3329,7 @@
       .btn.is-busy > svg:first-child { animation: none !important; }
       .btn, .tree-label, .brand-seal, .icon-btn, .chronology-year-main,
       .chronology-year::before, .chronology-years-wrap { transition: none; }
+      .welcome-quick-card { animation: none !important; }
     }
 
     /* ===== 组件补充：图标、占位、表单、引导 ===== */

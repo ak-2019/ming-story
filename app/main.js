@@ -152,6 +152,7 @@
       'open-file-path': el => { closeModal(); previewFile(el.dataset.path, el.dataset.file); },
       'locate-folder-name': el => { closeModal(); jumpToTreeItem(el.dataset.folder, { type: 'directory' }); },
       'open-maintenance': () => openMaintenanceModal(),
+      'welcome-recent': el => previewFile(el.dataset.path, el.dataset.file),
       'maintenance-root-backup': () => maintenanceRootBackup(),
       'maintenance-inspect': () => maintenanceInspectBackups(),
       'maintenance-cleanup-restored': () => maintenanceCleanup('restored'),
@@ -340,6 +341,7 @@
     // ===== Init =====
     (function() {
       mountMottoPlaques();
+      if (currentContentView === 'placeholder' && typeof showWelcomePlaceholder === 'function') showWelcomePlaceholder();
       applyAppearance();
       initTreeDragAndDrop();
       let savedRoot = '';

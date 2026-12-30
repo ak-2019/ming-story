@@ -1683,13 +1683,60 @@
       loadChronologyEpisodes();
     }
 
+    const WELCOME_QUICK_ACTIONS = [
+      { action: 'show-dashboard', icon: 'chart', title: '统计概览', desc: '模块分布与音频构成' },
+      { action: 'show-chronology', icon: 'calendar', title: '时间轴纪年', desc: '洪武元年至崇祯十六年' },
+      { action: 'open-global-search', icon: 'search', title: '全局搜索', desc: '文件与全文检索 · Ctrl+K' },
+      { action: 'open-batch-rename', icon: 'log', title: '批量重命名', desc: '查找替换、前后缀与补零' },
+      { action: 'find-duplicates', icon: 'alert', title: '重复音频检测', desc: '大小分组与内容校验' },
+      { action: 'open-maintenance', icon: 'shield', title: '数据安全与维护', desc: '备份、恢复与清理' }
+    ];
+
+    function buildWelcomeRecentHtml() {
+      if (!currentRoot || typeof getRecentFiles !== 'function') return '';
+      const recent = getRecentFiles().slice(0, 4);
+      if (!recent.length) return '';
+      return `<section class="welcome-recent" aria-label="最近打开">
+        <div class="welcome-section-title"><span>最近打开</span></div>
+        <div class="welcome-recent-list">${recent.map(file => `<button type="button" class="welcome-recent-item" data-action="welcome-recent" data-path="${escapeHtml(file.fullPath)}" data-file="${escapeHtml(file.name)}" title="${escapeHtml(file.fullPath)}">
+          <span class="welcome-recent-icon" aria-hidden="true">${iconMarkup('log')}</span>
+          <span class="welcome-recent-name">${escapeHtml(file.name)}</span>
+        </button>`).join('')}</div>
+      </section>`;
+    }
+
+    function refreshWelcomeRecent() {
+      const mount = document.getElementById('welcomeRecentMount');
+      if (!mount) return;
+      const html = buildWelcomeRecentHtml();
+      mount.innerHTML = html;
+      mount.hidden = !html;
+    }
+
     function showWelcomePlaceholder() {
       currentContentView = 'placeholder';
+      setDashboardButtonActive(false);
       setChronologyButtonActive(false);
       const area = document.getElementById('previewArea');
-      area.innerHTML = `<div class="preview-placeholder welcome-placeholder"><div class="welcome-motto-slot" id="welcomeMottoMount"></div><div class="welcome-copy"><svg class="icon" aria-hidden="true"><use href="#i-book"></use></svg><span class="welcome-copy-title">点击左侧卷目，翻阅典籍</span><span class="welcome-copy-sub">支持 Word · Excel · PDF · ZIP · 音频 · 文本 · 图片；<kbd>Ctrl</kbd> + <kbd>K</kbd> 全局搜索</span></div></div>`;
+      area.innerHTML = `<div class="preview-placeholder welcome-placeholder">
+        <div class="welcome-motto-slot" id="welcomeMottoMount"></div>
+        <div class="welcome-copy">
+          <svg class="icon" aria-hidden="true"><use href="#i-book"></use></svg>
+          <span class="welcome-copy-title">点击左侧卷目，翻阅典籍</span>
+          <span class="welcome-copy-sub">支持 Word · Excel · PDF · ZIP · 音频 · 文本 · 图片；<kbd>Ctrl</kbd> + <kbd>K</kbd> 全局搜索</span>
+        </div>
+        <section class="welcome-quick" aria-label="快捷入口">
+          <div class="welcome-section-title"><span>常用入口</span></div>
+          <div class="welcome-quick-grid">${WELCOME_QUICK_ACTIONS.map(item => `<button type="button" class="welcome-quick-card" data-action="${item.action}">
+            <span class="welcome-quick-icon" aria-hidden="true">${iconMarkup(item.icon)}</span>
+            <span class="welcome-quick-copy"><strong>${escapeHtml(item.title)}</strong><small>${escapeHtml(item.desc)}</small></span>
+          </button>`).join('')}</div>
+        </section>
+        <div id="welcomeRecentMount" hidden></div>
+      </div>`;
       const mount = document.getElementById('welcomeMottoMount');
       if (mount) mount.replaceChildren(createMottoPlaque('compact'));
+      refreshWelcomeRecent();
       area.scrollTop = 0;
     }
 
