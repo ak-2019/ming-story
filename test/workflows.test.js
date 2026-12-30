@@ -535,7 +535,13 @@ test('时间轴纪年包含 17 个年号、谥号、皇帝档案与大事记数�
   assert.match(page, /function ensureAudioGlobalList\(root\)/);
   assert.match(page, /let autoplayPending = Boolean\(options\.autoplay\);/);
   assert.match(page, /let audioPreviewPath = '';/);
-  assert.match(page, /audioStopCurrentAudio = \(\) => \{ stopped = true; \};/);
+  assert.match(page, /audioStopCurrentAudio = \(\) => \{ stopped = true; setPlayingState\(false\); \};/);
+  assert.match(page, /function animateDashboardNumber\(element, value, delay = 0\)/);
+  assert.match(page, /dashboard-enter/);
+  assert.match(page, /audio-now-playing/);
+  assert.match(page, /theme-switching/);
+  assert.match(page, /@keyframes seal-stamp/);
+  assert.match(page, /renderDashboard\(dashboardData, \{ fromSwitch: true \}\);/);
   assert.match(page, /globalSearchState\.requestId\+\+;/);
   assert.match(page, /function isValidChronologyEras\(eras\)/);
   assert.match(page, /snapshot\.eras = chronologyCustomData\.eras/);

@@ -187,6 +187,7 @@
               <div class="audio-rate-buttons" role="group" aria-label="快捷倍速">
                 ${[0.75, 1, 1.25, 1.5, 2].map(rate => `<button type="button" class="audio-rate-btn${rate === currentRate ? ' active' : ''}" data-action="audio-set-rate" data-rate="${rate}">${rate}×</button>`).join('')}
               </div>
+              <span class="audio-now-playing" aria-hidden="true"><span class="audio-eq"><i></i><i></i><i></i><i></i></span><span>播放中</span></span>
             </div>
             <div id="audioPlaylistMount">${renderAudioPlaylistPanelHtml()}</div>
             <div class="audio-preview-status" id="audioPreviewStatus" hidden></div>
@@ -458,7 +459,11 @@
       const fullPath = lastPreviewRequest ? lastPreviewRequest.fullPath : '';
       audioPreviewPath = fullPath;
       let stopped = false;
-      audioStopCurrentAudio = () => { stopped = true; };
+      const audioPreview = player.closest('.audio-preview');
+      const setPlayingState = playing => {
+        if (audioPreview && audioPreview.isConnected) audioPreview.classList.toggle('is-playing', playing);
+      };
+      audioStopCurrentAudio = () => { stopped = true; setPlayingState(false); };
       const supportedRates = new Set([0.5, 0.75, 1, 1.25, 1.5, 2]);
       const applyPlaybackRate = (value, persist = false) => {
         const requestedRate = Number(value);
@@ -535,14 +540,20 @@
         if (stopped) return;
         persistPosition(false);
       });
+      player.addEventListener('play', () => {
+        if (stopped) return;
+        setPlayingState(true);
+      });
       player.addEventListener('pause', () => {
         if (stopped) return;
+        setPlayingState(false);
         const finished = player.ended || (Number.isFinite(player.duration) && player.currentTime >= player.duration - 0.25);
         if (finished) setAudioPosition(fullPath, 0);
         else persistPosition(true);
       });
       player.addEventListener('ended', () => {
         if (stopped) return;
+        setPlayingState(false);
         setAudioPosition(fullPath, 0);
         if (!getAudioPrefs().continuous) return;
         const nextItem = audioPlaylistState.items[audioPlaylistState.index + 1];
@@ -551,6 +562,7 @@
       });
       player.addEventListener('error', () => {
         if (stopped) return;
+        setPlayingState(false);
         const unsupported = player.error && player.error.code === 4;
         showUnsupported(unsupported
           ? `当前浏览器不支持 ${data.format || '此'} 音频格式，请使用本地播放器打开。`
@@ -1467,7 +1479,7 @@
       const area = document.getElementById('previewArea');
       const scrollTop = area.scrollTop;
       dashboardActiveModule = moduleKey;
-      renderDashboard(dashboardData);
+      renderDashboard(dashboardData, { fromSwitch: true });
       area.scrollTop = scrollTop;
     }
 
@@ -1538,7 +1550,32 @@
       </div>`;
     }
 
-    function renderDashboard(data) {
+    function animateDashboardNumber(element, value, delay = 0) {
+      if (!element) return;
+      const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const target = dashboardCount(value);
+      if (reduceMotion || target <= 0) {
+        element.textContent = String(target);
+        return;
+      }
+      const duration = 620;
+      const startedAt = performance.now() + delay;
+      element.textContent = '0';
+      const step = now => {
+        if (!element.isConnected) return;
+        const elapsed = now - startedAt;
+        if (elapsed < 0) { requestAnimationFrame(step); return; }
+        const progress = Math.min(1, elapsed / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        element.textContent = String(Math.round(target * eased));
+        if (progress < 1) requestAnimationFrame(step);
+        else element.textContent = String(target);
+      };
+      requestAnimationFrame(step);
+    }
+
+    function renderDashboard(data, options = {}) {
+      const enter = !options.fromSwitch;
       const modules = data.modules || {};
       const episodes = data.episodes || {};
       const audio = data.audio || {};
@@ -1566,7 +1603,7 @@
           </div>`;
 
       const area = document.getElementById('previewArea');
-      area.innerHTML = `<div class="dashboard">
+      area.innerHTML = `<div class="dashboard${enter ? ' dashboard-enter' : ''}">
         ${renderDashboardHeader(currentRoot, actions, `更新于 ${generatedAt}`)}
         ${renderDashboardModuleCards(activeDefinition.key, data)}
         <section class="dashboard-panel module-${activeDefinition.key}" id="dashboardViewPanel" role="tabpanel" aria-labelledby="dashboardTab-${activeDefinition.key}">
@@ -1577,5 +1614,11 @@
         <div class="dashboard-scan-meta">${escapeHtml(scanMeta)}。统计仅按文件名和路径进行只读扫描，不会修改文件。</div>
         ${skipped.length > 0 ? `<div class="dashboard-warning">有 ${skipped.length} 个路径无法读取，以上结果不包含这些项目。</div>${renderIssueDetails([], skipped)}` : ''}
       </div>`;
+      if (enter) {
+        area.querySelectorAll('.dashboard-module-value strong').forEach((element, index) => {
+          const value = Number(element.textContent);
+          if (Number.isFinite(value) && value > 0) animateDashboardNumber(element, value, index * 60);
+        });
+      }
       area.scrollTop = 0;
     }

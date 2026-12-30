@@ -589,13 +589,20 @@
     let clientDiagnostics = readJsonStorage(CLIENT_DIAG_KEY, { items: [] });
     let diagnosticPostCount = 0;
     let appearanceModalOpen = false;
+    let themeSwitchTimer = null;
 
     function applyAppearance() {
+      const previousTheme = document.documentElement.dataset.theme;
       const theme = ['paper', 'eye', 'dark'].includes(appearanceState.theme) ? appearanceState.theme : 'paper';
       const fontSize = ['small', 'normal', 'large'].includes(appearanceState.fontSize) ? appearanceState.fontSize : 'normal';
       appearanceState = { theme, fontSize };
       document.documentElement.dataset.theme = theme;
       document.documentElement.dataset.fontSize = fontSize;
+      if (previousTheme && previousTheme !== theme) {
+        document.documentElement.classList.add('theme-switching');
+        clearTimeout(themeSwitchTimer);
+        themeSwitchTimer = setTimeout(() => document.documentElement.classList.remove('theme-switching'), 360);
+      }
     }
 
     function getChronologyPrintTemplate() {

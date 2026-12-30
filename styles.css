@@ -1075,6 +1075,51 @@
       line-height: 1.6;
     }
 
+    /* 音频播放指示：播放中显示律动音柱 */
+    .audio-now-playing {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 66px;
+      min-height: 34px;
+      color: var(--primary);
+      font-family: 'Microsoft YaHei', sans-serif;
+      font-size: 11.5px;
+      font-weight: 600;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.2s ease;
+    }
+
+    .audio-preview.is-playing .audio-now-playing { opacity: 1; visibility: visible; }
+
+    .audio-eq {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 14px;
+    }
+
+    .audio-eq i {
+      display: block;
+      width: 3px;
+      height: 100%;
+      border-radius: 2px;
+      background: var(--primary);
+      transform-origin: bottom center;
+      transform: scaleY(0.35);
+    }
+
+    .audio-preview.is-playing .audio-eq i { animation: audio-eq-bounce 0.9s ease-in-out infinite; }
+    .audio-preview.is-playing .audio-eq i:nth-child(2) { animation-delay: 0.15s; }
+    .audio-preview.is-playing .audio-eq i:nth-child(3) { animation-delay: 0.3s; }
+    .audio-preview.is-playing .audio-eq i:nth-child(4) { animation-delay: 0.45s; }
+
+    @keyframes audio-eq-bounce {
+      0%, 100% { transform: scaleY(0.35); }
+      50% { transform: scaleY(1); }
+    }
+
     /* Dashboard — 统计概览 */
     .dashboard {
       width: 100%;
@@ -1510,8 +1555,65 @@
       color: var(--primary);
     }
 
+    /* 统计概览动效 */
+    .dashboard-enter .dashboard-module { animation: dashboard-card-in 0.4s var(--ease-out) backwards; }
+    .dashboard-enter .dashboard-module:nth-child(2) { animation-delay: 0.06s; }
+    .dashboard-enter .dashboard-module:nth-child(3) { animation-delay: 0.12s; }
+    .dashboard-enter .dashboard-panel { animation: dashboard-panel-in 0.42s 0.1s var(--ease-out) backwards; }
+    .dashboard-enter .dashboard-block { animation: dashboard-card-in 0.36s var(--ease-out) backwards; }
+    .dashboard-enter .dashboard-block:nth-child(2) { animation-delay: 0.08s; }
+    .dashboard-enter .dashboard-pie { animation: dashboard-pie-in 0.52s 0.16s var(--ease-out) backwards; }
+    .dashboard-loading-card { animation: dashboard-card-in 0.36s var(--ease-out) backwards; }
+
+    .dashboard-bar-fill {
+      transform-origin: left center;
+      animation: dashboard-bar-grow 0.7s var(--ease-out) backwards;
+    }
+
+    .dashboard-distribution span {
+      transform-origin: left center;
+      animation: dashboard-bar-grow 0.65s var(--ease-out) backwards;
+    }
+    .dashboard-distribution span:nth-child(2) { animation-delay: 0.06s; }
+    .dashboard-distribution span:nth-child(3) { animation-delay: 0.12s; }
+
+    @keyframes dashboard-card-in {
+      from { opacity: 0; transform: translateY(10px) scale(0.985); }
+      to { opacity: 1; transform: none; }
+    }
+
+    @keyframes dashboard-panel-in {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    @keyframes dashboard-pie-in {
+      from { opacity: 0; transform: rotate(-55deg) scale(0.86); }
+      to { opacity: 1; transform: none; }
+    }
+
+    @keyframes dashboard-bar-grow {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .dashboard-bar-fill { transition: none; }
+      .dashboard-enter .dashboard-module,
+      .dashboard-enter .dashboard-panel,
+      .dashboard-enter .dashboard-block,
+      .dashboard-enter .dashboard-pie,
+      .dashboard-loading-card,
+      .dashboard-bar-fill,
+      .dashboard-distribution span,
+      .toast-seal,
+      .modal-overlay.show .confirm-seal,
+      .audio-now-playing,
+      .audio-preview.is-playing .audio-eq i { animation: none !important; }
+      html.theme-switching body,
+      html.theme-switching body *,
+      html.theme-switching body *::before,
+      html.theme-switching body *::after { transition: none !important; }
       .header-more-menu { animation: none; }
       .motto-overlay.show .motto-plaque { animation: none; }
       .motto-spark { display: none; }
@@ -2542,6 +2644,13 @@
       transform: rotate(-5deg);
     }
 
+    .modal-overlay.show .confirm-seal { animation: confirm-seal-stamp 0.42s 0.05s var(--ease-out) backwards; }
+
+    @keyframes confirm-seal-stamp {
+      from { opacity: 0; transform: rotate(-20deg) scale(1.7); }
+      to { opacity: 1; transform: rotate(-5deg); }
+    }
+
     .result-item { transition: background-color 0.15s; }
     .result-item:hover { background: var(--hover-warm); }
 
@@ -2601,6 +2710,12 @@
       font-size: 14px;
       font-weight: 700;
       transform: rotate(-5deg);
+      animation: seal-stamp 0.36s var(--ease-out) backwards;
+    }
+
+    @keyframes seal-stamp {
+      from { opacity: 0; transform: rotate(-16deg) scale(1.55); }
+      to { opacity: 1; transform: rotate(-5deg); }
     }
 
     .toast-text { min-width: 0; line-height: 1.5; word-break: break-all; }
@@ -2997,7 +3112,8 @@
       .toast, .toast.leaving, .modal-overlay.show, .modal-overlay.show .modal,
       .preview-area > *, .tree-children.open > .tree-item, .task-progress-bar span,
       .btn.is-busy > svg:first-child { animation: none !important; }
-      .btn, .tree-label, .brand-seal, .icon-btn { transition: none; }
+      .btn, .tree-label, .brand-seal, .icon-btn, .chronology-year-main,
+      .chronology-year::before { transition: none; }
     }
 
     /* ===== 组件补充：图标、占位、表单、引导 ===== */
@@ -3592,10 +3708,10 @@
       border-radius: 50%;
       background: var(--canvas);
       transform: translate(-50%, -50%);
-      transition: background-color 0.15s, border-color 0.15s;
+      transition: background-color 0.15s, border-color 0.15s, transform 0.18s var(--ease-out), box-shadow 0.18s var(--ease-out);
     }
     .chronology-year:hover { background: var(--surface-1); }
-    .chronology-year:hover::before { background: var(--primary); }
+    .chronology-year:hover::before { background: var(--primary); transform: translate(-50%, -50%) scale(1.35); box-shadow: 0 0 0 4px var(--primary-muted); }
     .chronology-year.is-first .chronology-year-name { color: var(--primary); font-weight: 600; }
     .chronology-year.is-first::before { background: var(--primary); }
     .chronology-year-row { display: flex; align-items: center; gap: 8px; }
@@ -3616,9 +3732,9 @@
       line-height: 1.5;
       text-align: left;
       cursor: pointer;
-      transition: color 0.15s;
+      transition: color 0.15s, transform 0.18s var(--ease-out);
     }
-    .chronology-year-main:hover { color: var(--ink); }
+    .chronology-year-main:hover { color: var(--ink); transform: translateX(2px); }
     .chronology-year-main:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
     .chronology-year-name { color: inherit; }
     .chronology-year-meta { color: var(--ink-subtle); font-size: 11.5px; }
@@ -4116,6 +4232,17 @@
     /* 纪年打印样式 */
     @media print {
       @page { size: A4; margin: 14mm 12mm; }
+      .dashboard-enter .dashboard-module,
+      .dashboard-enter .dashboard-panel,
+      .dashboard-enter .dashboard-block,
+      .dashboard-enter .dashboard-pie,
+      .dashboard-loading-card,
+      .dashboard-bar-fill,
+      .dashboard-distribution span,
+      .toast-seal,
+      .modal-overlay.show .confirm-seal,
+      .audio-now-playing,
+      .audio-preview.is-playing .audio-eq i { animation: none !important; opacity: 1 !important; transform: none !important; }
       html, body { height: auto; overflow: visible; background: #fff; }
       body.is-printing-chronology .header,
       body.is-printing-chronology .sidebar,
@@ -4359,6 +4486,13 @@
     .audio-rate-btn.active { border-color: var(--primary); background: var(--primary-muted); color: var(--primary); font-weight: 600; }
 
     /* ===== 主题：护眼 / 夜间 ===== */
+    html.theme-switching body,
+    html.theme-switching body *,
+    html.theme-switching body *::before,
+    html.theme-switching body *::after {
+      transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, fill 0.3s ease, stroke 0.3s ease !important;
+    }
+
     html[data-theme="eye"] {
       --primary: #b23a2e;
       --primary-hover: #9c2f25;
