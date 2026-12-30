@@ -38,6 +38,9 @@ const {
 const { toPosix, resolveRoot, assertWithinRoot, isSamePath } = require('./lib/path-guard');
 const { openSseStream } = require('./lib/sse');
 const SHUTDOWN_TOKEN = crypto.randomBytes(24).toString('hex');
+const SERVER_CODE_MTIME_MS = (() => {
+  try { return Math.trunc(fs.statSync(__filename).mtimeMs); } catch (e) { return 0; }
+})();
 
 const directoryEntryCache = new Map();
 const episodeScanCache = new Map();
@@ -410,7 +413,8 @@ app.get('/api/health', (req, res) => {
     defaultRoot: toPosix(DEFAULT_ROOT),
     projectDir: toPosix(__dirname),
     pid: process.pid,
-    uptime: Math.round(process.uptime())
+    uptime: Math.round(process.uptime()),
+    serverMtimeMs: SERVER_CODE_MTIME_MS
   });
 });
 

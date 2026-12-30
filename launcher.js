@@ -138,6 +138,51 @@ function waitForHealth(port, timeoutMs = 10000) {
   });
 }
 
+function requestShutdown(port, token, timeoutMs = 6000) {
+  return new Promise(resolve => {
+    if (!Number.isInteger(port) || port <= 0 || port >= 65536 || !token) return resolve(false);
+    let settled = false;
+    const finish = value => {
+      if (settled) return;
+      settled = true;
+      resolve(value);
+    };
+    const payload = JSON.stringify({ token });
+    const request = http.request({
+      hostname: '127.0.0.1',
+      port,
+      method: 'POST',
+      path: '/api/shutdown',
+      headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) },
+      timeout: 2000
+    }, response => {
+      let body = '';
+      response.setEncoding('utf8');
+      response.on('data', chunk => { body += chunk; });
+      response.on('end', () => {
+        let ok = false;
+        try { ok = response.statusCode === 200 && JSON.parse(body).success === true; } catch (e) {}
+        if (!ok) return finish(false);
+        const startedAt = Date.now();
+        const poll = async () => {
+          const listening = await isPortListening(port, 300);
+          if (!listening) return finish(true);
+          if (Date.now() - startedAt >= timeoutMs) return finish(false);
+          setTimeout(poll, 200);
+        };
+        poll();
+      });
+    });
+    request.on('error', () => finish(false));
+    request.on('timeout', () => {
+      request.destroy();
+      finish(false);
+    });
+    request.write(payload);
+    request.end();
+  });
+}
+
 function isDirectoryWritable() {
   const testFile = path.join(APP_DIR, `文件管理写入测试-${process.pid}.tmp`);
   try {
@@ -267,8 +312,21 @@ async function main() {
       const sameProject = health && typeof health.projectDir === 'string'
         && path.resolve(health.projectDir).toLowerCase() === path.resolve(APP_DIR).toLowerCase();
       if (sameProject) {
-        if (process.env.FILE_MANAGER_NO_BROWSER !== '1') openBrowser(health.port);
-        return;
+        const diskMtime = (() => {
+          try { return Math.trunc(fs.statSync(SERVER_PATH).mtimeMs); } catch (e) { return 0; }
+        })();
+        const runningMtime = Number(health.serverMtimeMs);
+        const staleService = !Number.isFinite(runningMtime) || runningMtime <= 0 || Math.abs(diskMtime - runningMtime) > 1000;
+        if (!staleService) {
+          if (process.env.FILE_MANAGER_NO_BROWSER !== '1') openBrowser(health.port);
+          return;
+        }
+        const stopped = await requestShutdown(health.port, current.shutdownToken);
+        if (!stopped) {
+          showError('检测到程序文件已更新，但旧服务未能自动停止。请先运行“停止文件管理系统.vbs”后重试。', new Error('无法停止旧版本服务'));
+          process.exitCode = 1;
+          return;
+        }
       }
       const portListening = !health && await isPortListening(current.port);
       if (!health && shouldPreserveUnresponsiveState(current, portListening)) {
@@ -335,4 +393,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { acquireStartLock, isPortListening, releaseStartLock };
+module.exports = { acquireStartLock, isPortListening, releaseStartLock, requestShutdown };

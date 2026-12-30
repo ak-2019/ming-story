@@ -608,6 +608,11 @@ test('时间轴纪年包含 17 个年号、谥号、皇帝档案与大事记数�
   assert.match(serverSource, /const writeChunk = chunk => new Promise/);
   assert.match(serverSource, /target = assertWithinRoot\(rootDir, path\.join\(rootDir, relative\), \{ mustExist: false \}\);/);
   assert.match(serverSource, /if \(bodyEnd < startPos\) throw new Error\('Word 文档结构不完整'\);/);
+  assert.match(serverSource, /serverMtimeMs: SERVER_CODE_MTIME_MS/);
+  const launcherSource = fs.readFileSync(path.join(__dirname, '..', 'launcher.js'), 'utf8');
+  assert.match(launcherSource, /function requestShutdown\(port, token/);
+  assert.match(launcherSource, /const staleService = !Number\.isFinite\(runningMtime\)/);
+  assert.match(launcherSource, /const stopped = await requestShutdown\(health\.port, current\.shutdownToken\);/);
   assert.match(page, /const scope = options\.type === 'directory' \? labels\.filter\(label => label\.dataset\.type === 'directory'\) : labels;/);
   assert.match(page, /if \(options\.fullPath\) \{\n\s+const key = pathKey\(options\.fullPath\);/);
   assert.match(page, /jumpToTreeItem\(item\.name, \{ fullPath: item\.fullPath, type: 'directory' \}\);/);
