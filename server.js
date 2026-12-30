@@ -1,6 +1,7 @@
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
+const http = require('http');
 const mammoth = require('mammoth');
 const XLSX = require('xlsx');
 const JSZip = require('jszip');
@@ -2784,6 +2785,29 @@ function writeStartupError(error) {
   } catch (e) {}
 }
 
+function checkExistingProjectService(port, timeoutMs = 800) {
+  return new Promise(resolve => {
+    const request = http.get({ hostname: HOST, port, path: '/api/health', timeout: timeoutMs }, response => {
+      let body = '';
+      response.setEncoding('utf8');
+      response.on('data', chunk => { body += chunk; });
+      response.on('end', () => {
+        try {
+          const data = JSON.parse(body);
+          resolve(Boolean(data && data.success && typeof data.projectDir === 'string' && isSamePath(data.projectDir, __dirname)));
+        } catch (e) {
+          resolve(false);
+        }
+      });
+    });
+    request.on('error', () => resolve(false));
+    request.on('timeout', () => {
+      request.destroy();
+      resolve(false);
+    });
+  });
+}
+
 function listenOnAvailablePort(port = START_PORT) {
   return new Promise((resolve, reject) => {
     const server = app.listen(port, HOST);
@@ -2798,12 +2822,17 @@ function listenOnAvailablePort(port = START_PORT) {
         server.close(() => reject(error));
       }
     });
-    server.once('error', error => {
-      if (error.code === 'EADDRINUSE' && port < MAX_PORT) {
-        resolve(listenOnAvailablePort(port + 1));
-      } else {
-        reject(error);
+    server.once('error', async error => {
+      if (error.code !== 'EADDRINUSE') return reject(error);
+      const existing = await checkExistingProjectService(port);
+      if (existing) {
+        const alreadyRunning = new Error(`文件管理系统已在运行: http://${HOST}:${port}`);
+        alreadyRunning.code = 'ALREADY_RUNNING';
+        alreadyRunning.port = port;
+        return reject(alreadyRunning);
       }
+      if (port < MAX_PORT) resolve(listenOnAvailablePort(port + 1));
+      else reject(error);
     });
   });
 }
@@ -2822,6 +2851,11 @@ process.on('exit', cleanupServerState);
 
 if (require.main === module) {
   listenOnAvailablePort().catch(error => {
+    if (error.code === 'ALREADY_RUNNING') {
+      console.log(error.message);
+      process.exit(0);
+      return;
+    }
     cleanupServerState();
     writeStartupError(error);
     console.error(`服务启动失败: ${error.message}`);
