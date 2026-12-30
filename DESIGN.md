@@ -94,6 +94,9 @@ description: "宣纸米白底的古典书卷风本地文件管理界面。以暖
 - **Toast**：右上角浮层，左侧 3px 语义色条 + 印章字，3s（错误 5s）自动消失，悬停暂停，点击可关闭。
 - **状态**：空状态用牌匾/卷封意象；加载中用旋转 `.loading` 或进度条；错误信息统一「标题 + 原因 + 下一步」。
 - **目录树**：选中项左侧 3px 朱砂竖条 + 渐变底；筛选命中用 `<mark>` 金色底；特殊文件夹（撤回 / 备份 / 日志）有专属颜色与徽标。
+- **纪年时间轴**：吸顶年号条与比例刻度概览条组合为 `.chronology-sticky`；刻度分段宽度由 `--era-years` 控制，位置游标由 `--chronology-progress` 控制，完成进度由 `.chronology-scale-fill` 的 `--era-progress` 控制；三档视图通过 `.chronology[data-view]` 切换；年份详情使用右侧抽屉 `.chronology-drawer-overlay > .chronology-drawer`，与弹窗共用遮罩、Esc 关闭与焦点陷阱；大事记分类使用 `.cat-politics / .cat-military / .cat-culture / .cat-disaster` 语义类；创作状态使用 `.chronology-status-btn.status-todo/writing/done/proof` 与年份徽标同色系。
+- **全局搜索**：`.global-search-overlay > .global-search-panel`，顶部朱砂线，`z-index` 位于抽屉之上、确认框之下；结果按来源分组（文件、剧集、纪年、日志），当前项 `.global-search-item.active` 使用朱砂柔底。
+- **音频播放列表**：`.audio-playlist` 复用纸面卡片样式，当前曲目使用 `.audio-playlist-item.active` 朱砂底与加粗文字。
 
 ## 6. 动效
 
@@ -114,4 +117,5 @@ description: "宣纸米白底的古典书卷风本地文件管理界面。以暖
 - HTML 中不出现内联 `onclick` / `oninput` / `onchange`，统一通过 `data-action` 与事件委托绑定。
 - HTML 模板中不写内联 `style="..."`，样式落到语义 class；动态尺寸（进度宽度、饼图角度、树缩进）通过 CSS 自定义属性传入。
 - 所有拼接进 HTML 的动态文本必须经过 `escapeHtml`；用户可控值不得拼进 JS 事件字符串。
-- CSS 分层：基础重置 → 令牌 → 布局 → 组件 → 弹层 → 响应式 / 动效降级；重复选择器必须合并，不靠后写规则覆盖前写规则。
+- CSS 分层：基础重置 → 令牌 → 布局 → 组件 → 弹层 → 响应式 / 动效降级 / 打印；重复选择器必须合并，不靠后写规则覆盖前写规则。
+- 前端资源：`index.html` 仅保留页面结构与 `file://` 引导脚本，样式在 `styles.css`，逻辑在 `app.js`；纪年数据与剧集映射在 `data/`，通过 `/data/*` 读取。

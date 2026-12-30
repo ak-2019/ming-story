@@ -64,6 +64,110 @@ test('分页参数携带过期目录版本时返回 DIRECTORY_CHANGED', async ()
   }
 });
 
+test('纪年剧集接口统计剧集文件夹的文档与音频', async () => {
+  const root = makeTempDir();
+  const ep1 = path.join(root, '万历回照第128集_9年_裁官');
+  const ep2 = path.join(root, '万历回照第116集_首辅父亲');
+  fs.mkdirSync(ep1, { recursive: true });
+  fs.mkdirSync(ep2, { recursive: true });
+  fs.mkdirSync(path.join(root, '普通文件夹'), { recursive: true });
+  fs.writeFileSync(path.join(ep1, '万历回照第128集_9年_裁官.docx'), 'doc');
+  fs.writeFileSync(path.join(ep1, '万历回照第128集_9年_裁官.wav'), 'audio');
+  fs.writeFileSync(path.join(ep1, '~$临时.docx'), 'temp');
+  fs.writeFileSync(path.join(ep2, '万历回照第116集_首辅父亲.docx'), 'doc');
+  fs.writeFileSync(path.join(ep2, '规则之下.wav'), 'audio');
+  fs.writeFileSync(path.join(ep2, '另一段.m4a'), 'audio');
+  const server = await startAppServer(app);
+  try {
+    const port = serverPort(server);
+    const result = await jsonRequest(port, 'GET', `/api/chronology-episodes?root=${encodeURIComponent(root)}`);
+    assert.equal(result.data.success, true);
+    assert.equal(result.data.data.length, 2);
+    const first = result.data.data[0];
+    assert.equal(first.name, '万历回照第116集_首辅父亲');
+    assert.equal(first.episodeNumber, 116);
+    assert.equal(first.title, '首辅父亲');
+    assert.equal(first.wordCount, 1);
+    assert.equal(first.audioCount, 2);
+    const second = result.data.data[1];
+    assert.equal(second.episodeNumber, 128);
+    assert.equal(second.title, '9年_裁官');
+    assert.equal(second.wordCount, 1);
+    assert.equal(second.audioCount, 1);
+    assert.ok(second.wordFiles[0].fullPath.endsWith('万历回照第128集_9年_裁官.docx'));
+
+    const escaped = await jsonRequest(port, 'GET', `/api/chronology-episodes?root=${encodeURIComponent(path.join(root, 'missing'))}`);
+    assert.equal(escaped.data.success, false);
+  } finally {
+    await closeServer(server);
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('剧集扫描缓存按目录修改时间刷新且日志搜索可命中记录', async () => {
+  const root = makeTempDir();
+  const episodeDir = path.join(root, '万历回照第116集_首辅父亲');
+  const logDir = path.join(root, '操作日志');
+  fs.mkdirSync(episodeDir, { recursive: true });
+  fs.mkdirSync(logDir, { recursive: true });
+  fs.writeFileSync(path.join(episodeDir, '万历回照第116集_首辅父亲.docx'), 'doc');
+  fs.writeFileSync(path.join(episodeDir, '规则之下.wav'), 'audio');
+  fs.writeFileSync(path.join(logDir, '2026-12-29.log'), [
+    '[10:00:00] [移动撤回音频] 已移动 1 个音频',
+    '  王朝之槛（撤回）.wav → 撤回文件夹/王朝之槛（撤回）.wav',
+    '[10:01:00] [删除返场故事内容] 已处理 第5集.docx',
+    ''
+  ].join('\n'));
+  const server = await startAppServer(app);
+  try {
+    const port = serverPort(server);
+    const first = await jsonRequest(port, 'GET', `/api/chronology-episodes?root=${encodeURIComponent(root)}`);
+    assert.equal(first.data.success, true);
+    assert.equal(first.data.data[0].audioCount, 1);
+
+    fs.writeFileSync(path.join(episodeDir, '另一段.m4a'), 'audio2');
+    const bumped = new Date(Date.now() + 5000);
+    fs.utimesSync(episodeDir, bumped, bumped);
+    const second = await jsonRequest(port, 'GET', `/api/chronology-episodes?root=${encodeURIComponent(root)}`);
+    assert.equal(second.data.data[0].audioCount, 2);
+
+    const logs = await jsonRequest(port, 'GET', `/api/logs-search?root=${encodeURIComponent(root)}&q=${encodeURIComponent('撤回')}`);
+    assert.equal(logs.data.success, true);
+    assert.ok(logs.data.data.length >= 1);
+    assert.equal(logs.data.data[0].date, '2026-12-29');
+    assert.equal(logs.data.data[0].action, '移动撤回音频');
+    assert.match(logs.data.data[0].text, /已移动 1 个音频/);
+
+    const empty = await jsonRequest(port, 'GET', `/api/logs-search?root=${encodeURIComponent(root)}&q=${encodeURIComponent('不存在关键词')}`);
+    assert.equal(empty.data.success, true);
+    assert.deepEqual(empty.data.data, []);
+
+    const escaped = await jsonRequest(port, 'GET', `/api/logs-search?root=${encodeURIComponent(path.join(root, 'missing'))}&q=x`);
+    assert.equal(escaped.data.success, false);
+  } finally {
+    await closeServer(server);
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('拆分后的前端资源与纪年数据可访问', async () => {
+  const server = await startAppServer(app);
+  try {
+    const port = serverPort(server);
+    for (const pathname of ['/', '/styles.css', '/app.js', '/data/chronology.json', '/data/episode-map.json']) {
+      const response = await fetch(`http://127.0.0.1:${port}${pathname}`);
+      assert.equal(response.status, 200, `${pathname} 无法访问`);
+    }
+    const chronology = await jsonRequest(port, 'GET', '/data/chronology.json');
+    assert.equal(chronology.data.eras.length, 17);
+    assert.ok(chronology.data.compare && Object.keys(chronology.data.compare).length >= 10);
+    const episodeMap = await jsonRequest(port, 'GET', '/data/episode-map.json');
+    assert.deepEqual(episodeMap.data, {});
+  } finally {
+    await closeServer(server);
+  }
+});
+
 test('统计接口客户端中断后取消扫描且服务保持可用', async () => {
   const root = makeTempDir();
   for (let i = 0; i < 30; i++) {

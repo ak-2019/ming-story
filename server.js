@@ -37,6 +37,8 @@ const { openSseStream } = require('./lib/sse');
 const SHUTDOWN_TOKEN = crypto.randomBytes(24).toString('hex');
 
 const directoryEntryCache = new Map();
+const episodeScanCache = new Map();
+const EPISODE_SCAN_CACHE_MAX = 500;
 const activeTaskLocks = new Set();
 let activeMutationCount = 0;
 let shutdownPending = false;
@@ -57,7 +59,10 @@ app.use((req, res, next) => {
   next();
 });
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+app.get('/styles.css', (req, res) => res.sendFile(path.join(__dirname, 'styles.css')));
+app.get('/app.js', (req, res) => res.sendFile(path.join(__dirname, 'app.js')));
 app.use('/libs', express.static(path.join(__dirname, 'libs'), { dotfiles: 'deny' }));
+app.use('/data', express.static(path.join(__dirname, 'data'), { dotfiles: 'deny', index: false }));
 
 const YIELD_EVERY_FILES = 50;
 
@@ -518,6 +523,58 @@ app.get('/api/logs/:filename', async (req, res) => {
     }
     const result = await readUtf8Tail(logFile, LOG_VIEW_LIMIT, LOG_VIEW_MAX_LINES);
     res.json({ success: true, ...result, filename: req.params.filename, limit: LOG_VIEW_LIMIT });
+  } catch (e) {
+    res.json({ success: false, error: e.message });
+  }
+});
+
+// ========== API: 搜索操作日志 ==========
+app.get('/api/logs-search', async (req, res) => {
+  try {
+    const rootDir = resolveRoot(req.query.root);
+    const query = String(req.query.q || '').trim().toLowerCase();
+    if (!query) return res.json({ success: true, data: [] });
+    const parsedLimit = Number.parseInt(req.query.limit || '12', 10);
+    const limit = Number.isInteger(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 30) : 12;
+    const logDir = assertWithinRoot(rootDir, path.join(rootDir, '操作日志'), { mustExist: false });
+    if (!fs.existsSync(logDir)) return res.json({ success: true, data: [] });
+    const files = (await fs.promises.readdir(logDir))
+      .filter(name => name.endsWith('.log'))
+      .sort()
+      .reverse()
+      .slice(0, 10);
+    const results = [];
+    for (const filename of files) {
+      const logFile = assertWithinRoot(rootDir, path.join(logDir, filename), { mustExist: false });
+      if (!fs.existsSync(logFile)) continue;
+      const { content } = await readUtf8Tail(logFile, LOG_VIEW_LIMIT, LOG_VIEW_MAX_LINES);
+      const lines = String(content || '').split('\n');
+      const entries = [];
+      for (const line of lines) {
+        if (!line.trim()) continue;
+        const match = line.match(/^\[(\d{2}:\d{2}:\d{2})\]\s*\[([^\]]+)\]\s*([\s\S]*)$/);
+        if (match) entries.push({ time: match[1], action: match[2], lines: [match[3].trim()] });
+        else if (entries.length) entries[entries.length - 1].lines.push(line.trim());
+        else entries.push({ time: '', action: '', lines: [line.trim()] });
+      }
+      for (let i = entries.length - 1; i >= 0 && results.length < limit; i--) {
+        const entry = entries[i];
+        const actionMatches = entry.action.toLowerCase().includes(query);
+        const detailMatch = entry.lines.find(item => item.toLowerCase().includes(query));
+        if (!actionMatches && !detailMatch) continue;
+        const headerText = entry.lines[0] || '';
+        const snippet = actionMatches ? headerText : (detailMatch || headerText || entry.action);
+        results.push({
+          file: filename,
+          date: filename.replace(/\.log$/i, ''),
+          time: entry.time,
+          action: entry.action,
+          text: snippet
+        });
+      }
+      if (results.length >= limit) break;
+    }
+    res.json({ success: true, data: results });
   } catch (e) {
     res.json({ success: false, error: e.message });
   }
@@ -1945,6 +2002,70 @@ app.get('/api/backups', (req, res) => {
       .filter(Boolean)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     res.json({ success: true, data });
+  } catch (e) {
+    res.json({ success: false, error: e.message });
+  }
+});
+
+app.get('/api/chronology-episodes', async (req, res) => {
+  try {
+    const rootDir = resolveRoot(req.query.root);
+    const entries = await fs.promises.readdir(rootDir, { withFileTypes: true });
+    const episodeDirs = entries.filter(entry => entry.isDirectory()
+      && !isIgnoredEntryName(entry.name)
+      && !SKIPPED_DIRECTORIES.has(entry.name)
+      && EPISODE_NAME_PATTERN.test(entry.name));
+    const inspected = await mapWithConcurrency(
+      episodeDirs,
+      Math.min(8, TREE_STAT_CONCURRENCY),
+      async entry => {
+        const dirPath = path.join(rootDir, entry.name);
+        const cacheKey = path.resolve(dirPath);
+        try {
+          const dirStats = await fs.promises.stat(dirPath);
+          const mtimeMs = Math.trunc(dirStats.mtimeMs);
+          const cached = episodeScanCache.get(cacheKey);
+          if (cached && cached.mtimeMs === mtimeMs) return cached.data;
+          const files = await fs.promises.readdir(dirPath, { withFileTypes: true });
+          const wordFiles = [];
+          let audioCount = 0;
+          for (const file of files) {
+            if (!file.isFile() || isIgnoredEntryName(file.name)) continue;
+            const ext = path.extname(file.name).toLowerCase();
+            if (WORD_EXTENSIONS.has(ext)) {
+              wordFiles.push({ name: file.name, fullPath: toPosix(path.join(dirPath, file.name)) });
+            } else if (AUDIO_EXTENSIONS.has(ext)) {
+              audioCount++;
+            }
+          }
+          wordFiles.sort((a, b) => a.name.localeCompare(b.name, 'zh-CN'));
+          const episodeMatch = entry.name.match(/第\s*(\d+)\s*集/);
+          const title = entry.name.replace(/^.*?第\s*\d+\s*集[\s_\-—·]*/, '') || entry.name;
+          const data = {
+            name: entry.name,
+            fullPath: toPosix(dirPath),
+            episodeNumber: episodeMatch ? Number(episodeMatch[1]) : null,
+            title,
+            wordFiles,
+            wordCount: wordFiles.length,
+            audioCount
+          };
+          episodeScanCache.delete(cacheKey);
+          episodeScanCache.set(cacheKey, { mtimeMs, data });
+          while (episodeScanCache.size > EPISODE_SCAN_CACHE_MAX) {
+            episodeScanCache.delete(episodeScanCache.keys().next().value);
+          }
+          return data;
+        } catch (e) {
+          episodeScanCache.delete(cacheKey);
+          return null;
+        }
+      }
+    );
+    const episodes = inspected
+      .filter(Boolean)
+      .sort((a, b) => (a.episodeNumber || 0) - (b.episodeNumber || 0) || a.name.localeCompare(b.name, 'zh-CN'));
+    res.json({ success: true, data: episodes });
   } catch (e) {
     res.json({ success: false, error: e.message });
   }

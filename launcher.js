@@ -19,7 +19,11 @@ const REQUIRED_FILES = [
   path.join('lib', 'sse.js'),
   'process-identity.js',
   'index.html',
+  'styles.css',
+  'app.js',
   'package.json',
+  path.join('data', 'chronology.json'),
+  path.join('data', 'episode-map.json'),
   path.join('libs', 'jszip.min.js'),
   path.join('libs', 'docx-preview.min.js')
 ];

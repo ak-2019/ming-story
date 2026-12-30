@@ -15,6 +15,14 @@ const {
   startAppServer
 } = require('../test-support/helpers');
 
+function readFrontend() {
+  const root = path.join(__dirname, '..');
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
+  const js = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+  return { html, css, js, all: `${html}\n${css}\n${js}` };
+}
+
 test('统计概览按模块、剧集标记和音频类型正确分类', async t => {
   const root = makeTempDir();
   const normalEpisodeDir = path.join(root, '万历回照第 1 集');
@@ -320,7 +328,7 @@ test('音频预览返回文件信息并安全支持分段播放', async t => {
   const outsideUrl = `http://127.0.0.1:${serverPort(server)}/api/media?root=${encodeURIComponent(root)}&path=${encodeURIComponent(outsideFile)}`;
   assert.equal((await fetch(outsideUrl)).status, 400);
 
-  const page = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  const page = readFrontend().all;
   assert.match(page, /id="audioPlaybackRate"/);
   assert.match(page, /class="audio-speed-symbol"/);
   assert.match(page, /class="audio-speed-label"/);
@@ -329,7 +337,7 @@ test('音频预览返回文件信息并安全支持分段播放', async t => {
   }
   assert.match(page, /player\.defaultPlaybackRate = rate/);
   assert.match(page, /player\.playbackRate = rate/);
-  const durationFunction = page.match(/function formatAudioDuration\(seconds\) \{([\s\S]*?)\n    \}\n\n    function initAudioPreview/);
+  const durationFunction = page.match(/function formatAudioDuration\(seconds\) \{([\s\S]*?)\n    \}\n\n    const AUDIO_PREFS_KEY/);
   assert.ok(durationFunction, '未找到音频时长格式化函数');
   const formatAudioDuration = new Function('seconds', durationFunction[1]);
   assert.equal(formatAudioDuration(35.9), '35 秒');
@@ -384,11 +392,13 @@ test('Excel 超出行数上限时会停止预览', async t => {
 });
 
 test('知行合一牌匾复用同一组件且页面脚本可编译', () => {
-  const page = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  const inlineScripts = [...page.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
+  const { html, js, all: page } = readFrontend();
+  const inlineScripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
     .map(match => match[1])
     .filter(script => script.trim());
 
+  assert.match(html, /<link rel="stylesheet" href="styles\.css">/);
+  assert.match(html, /<script src="app\.js"><\/script>/);
   assert.match(page, /id="brandMottoButton"[^>]+data-action="open-motto"/);
   assert.doesNotMatch(page, /\son(?:click|change|input|keydown)="/);
   assert.match(page, /id="welcomeMottoMount"/);
@@ -409,4 +419,66 @@ test('知行合一牌匾复用同一组件且页面脚本可编译', () => {
   for (const script of inlineScripts) {
     assert.doesNotThrow(() => new Function(script), '页面内联脚本存在语法错误');
   }
+  assert.doesNotThrow(() => new Function(js), 'app.js 存在语法错误');
+});
+
+test('时间轴纪年包含 17 个年号、谥号、皇帝档案与大事记数据', () => {
+  const { all: page } = readFrontend();
+  const data = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'chronology.json'), 'utf8'));
+  const eras = data.eras;
+  assert.equal(eras.length, 17);
+  assert.deepEqual(eras.map(era => era.name), ['洪武', '建文', '永乐', '洪熙', '宣德', '正统', '景泰', '天顺', '成化', '弘治', '正德', '嘉靖', '隆庆', '万历', '泰昌', '天启', '崇祯']);
+  assert.equal(eras[0].posthumous, '开天行道肇纪立极大圣至神仁文义武俊德成功高皇帝');
+  assert.equal(eras[0].startYear, 1368);
+  assert.equal(eras[eras.length - 1].name, '崇祯');
+  assert.equal(eras[eras.length - 1].years, 16);
+  assert.equal(eras.reduce((sum, era) => sum + era.years, 0), 278);
+  for (const era of eras) {
+    assert.ok(era.posthumous.length >= 10, `${era.name} 缺少谥号`);
+    assert.ok(Number.isInteger(era.born) && (era.died === null || Number.isInteger(era.died)), `${era.name} 缺少生卒年`);
+    assert.ok(Number.isInteger(era.reignStart) && Number.isInteger(era.reignEnd), `${era.name} 缺少在位时间`);
+    assert.ok(era.mausoleum && era.mausoleum.length >= 3, `${era.name} 缺少陵寝`);
+    assert.ok(era.bio && era.bio.length >= 10, `${era.name} 缺少简介`);
+  }
+  const events = Object.values(data.events).flatMap(byYear => Object.values(byYear)).flat();
+  assert.ok(events.length >= 70, `大事记数量不足：${events.length}`);
+  assert.deepEqual([...new Set(events.map(event => event.category))].sort(), ['军事', '文化', '政治', '灾异'].sort());
+  assert.ok(data.compare && Object.keys(data.compare).length >= 10, '缺少横向历史对照数据');
+  assert.match(page, /function eraYearFullLabel\(era, year\)/);
+  assert.match(page, /function eraYearGregorian\(era, year\)/);
+  assert.match(page, /return era\.startYear \+ year - 1;/);
+  assert.match(page, /function ganzhiOfYear\(gregorianYear\)/);
+  assert.match(page, /function zodiacOfYear\(gregorianYear\)/);
+  assert.match(page, /function findConcurrentEraYears\(eraIndex, year\)/);
+  assert.match(page, /function computeChronologyFilter\(\)/);
+  assert.match(page, /function renderChronologyDrawer\(\)/);
+  assert.match(page, /function exportChronology\(format\)/);
+  assert.match(page, /function loadChronologyEpisodes\(\)/);
+  assert.match(page, /async function ensureChronologyData\(\)/);
+  assert.match(page, /function getChronologyProgress\(era, year\)/);
+  assert.match(page, /function getChronologyCompare\(era, year\)/);
+  assert.match(page, /function parseEpisodeMapEntry\(entry\)/);
+  assert.match(page, /function setEpisodeMapOverride\(folderName, eraIndex, year\)/);
+  assert.match(page, /function rebuildChronologyEpisodeIndex\(\)/);
+  assert.match(page, /function runChronologyPrint\(mode\)/);
+  assert.match(page, /function getAudioPlaylist\(fullPath\)/);
+  assert.match(page, /function initAudioPreview\(data, options = \{\}\)/);
+  assert.match(page, /function renderGlobalSearchResults\(\)/);
+  assert.match(page, /function executeGlobalSearchItem\(item\)/);
+  assert.match(page, /@media print \{/);
+  assert.match(page, /data-action="chronology-toggle-era"/);
+  assert.match(page, /function toggleChronologyEra\(index\)/);
+  for (const action of ['chronology-set-view', 'chronology-expand-all', 'chronology-collapse-all', 'chronology-search-clear', 'chronology-open-year', 'chronology-drawer-close', 'chronology-drawer-step', 'chronology-copy-year', 'chronology-open-episode', 'chronology-locate-episode', 'chronology-export-md', 'chronology-export-csv', 'chronology-set-status', 'chronology-link-episode', 'chronology-reset-episode-map', 'chronology-print', 'chronology-print-year', 'audio-play-track', 'open-global-search', 'global-search-pick']) {
+    assert.match(page, new RegExp(`'${action}':`), `缺少动作 ${action}`);
+  }
+  assert.match(page, /id="chronologyDrawer"/);
+  assert.match(page, /id="chronologySearchInput"/);
+  assert.match(page, /class="chronology-scale"/);
+  assert.match(page, /id="globalSearchOverlay"/);
+  assert.match(page, /id="globalSearchInput"/);
+  assert.match(page, /data-action="open-global-search"/);
+  assert.match(page, /id="chronologyNoteInput"/);
+  const episodeMap = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'episode-map.json'), 'utf8'));
+  assert.equal(typeof episodeMap, 'object');
+  assert.equal(Array.isArray(episodeMap), false);
 });
