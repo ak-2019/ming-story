@@ -1257,6 +1257,24 @@
     .dashboard-module.active { border-color: var(--module-color); background: var(--panel-top); box-shadow: 0 0 0 1px var(--module-color), var(--shadow-md); }
     .dashboard-module.active::before { opacity: 1; }
 
+    .dashboard-module::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      border-radius: inherit;
+      background: radial-gradient(200px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(192,57,43,0.10), transparent 70%);
+      opacity: 0;
+      transition: opacity 0.22s ease;
+      pointer-events: none;
+    }
+
+    .dashboard-module > * { position: relative; z-index: 1; }
+    .dashboard-module:hover::after { opacity: 1; }
+    html[data-theme="dark"] .dashboard-module::after {
+      background: radial-gradient(200px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(229,106,91,0.16), transparent 70%);
+    }
+
     .dashboard-module-head {
       display: flex;
       align-items: center;
@@ -1606,10 +1624,14 @@
       .dashboard-loading-card,
       .dashboard-bar-fill,
       .dashboard-distribution span,
+      .dashboard-module::after,
       .toast-seal,
       .modal-overlay.show .confirm-seal,
       .audio-now-playing,
       .audio-preview.is-playing .audio-eq i { animation: none !important; }
+      .dashboard-module::after { display: none; }
+      ::view-transition-old(root),
+      ::view-transition-new(root) { animation: none !important; }
       html.theme-switching body,
       html.theme-switching body *,
       html.theme-switching body *::before,
@@ -3113,7 +3135,7 @@
       .preview-area > *, .tree-children.open > .tree-item, .task-progress-bar span,
       .btn.is-busy > svg:first-child { animation: none !important; }
       .btn, .tree-label, .brand-seal, .icon-btn, .chronology-year-main,
-      .chronology-year::before { transition: none; }
+      .chronology-year::before, .chronology-years-wrap { transition: none; }
     }
 
     /* ===== 组件补充：图标、占位、表单、引导 ===== */
@@ -3623,7 +3645,14 @@
     .chronology-era-chevron .icon { width: 13px; height: 13px; }
     .chronology-era-toggle[aria-expanded="true"] .chronology-era-chevron { transform: rotate(180deg); }
     .chronology-era-toggle:hover .chronology-era-chevron { border-color: var(--primary); background: var(--canvas); color: var(--primary); }
-    .chronology-era.is-collapsed .chronology-years { display: none; }
+    .chronology-years-wrap {
+      display: grid;
+      grid-template-rows: 1fr;
+      opacity: 1;
+      transition: grid-template-rows 0.26s var(--ease-out), opacity 0.22s ease;
+    }
+    .chronology-years-wrap > .chronology-years { min-height: 0; overflow: hidden; }
+    .chronology-era.is-collapsed .chronology-years-wrap { grid-template-rows: 0fr; opacity: 0; }
     .chronology-era.is-collapsed { margin-bottom: 14px; }
     .chronology-era.is-collapsed .chronology-era-posthumous { margin-bottom: 6px; }
     .chronology-era-posthumous {
@@ -4299,6 +4328,8 @@
       }
       body.is-printing-chronology .chronology-header { margin-bottom: 10px; }
       body.is-printing-chronology .chronology-era.is-collapsed .chronology-years { display: block !important; }
+      body.is-printing-chronology .chronology-years-wrap { display: block !important; opacity: 1 !important; transition: none !important; }
+      body.is-printing-chronology .chronology-years-wrap > .chronology-years { overflow: visible !important; }
       body.is-printing-chronology .chronology-timeline::before,
       body.is-printing-chronology .chronology-era-marker,
       body.is-printing-chronology .chronology-year::before { display: none; }
@@ -4486,6 +4517,23 @@
     .audio-rate-btn.active { border-color: var(--primary); background: var(--primary-muted); color: var(--primary); font-weight: 600; }
 
     /* ===== 主题：护眼 / 夜间 ===== */
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation: none;
+      mix-blend-mode: normal;
+    }
+
+    ::view-transition-old(root) { z-index: 1; }
+    ::view-transition-new(root) {
+      z-index: 2;
+      animation: theme-circle-reveal 0.46s var(--ease-out) both;
+    }
+
+    @keyframes theme-circle-reveal {
+      from { clip-path: circle(0 at var(--theme-reveal-x, 50vw) var(--theme-reveal-y, 50vh)); }
+      to { clip-path: circle(var(--theme-reveal-r, 120vmax) at var(--theme-reveal-x, 50vw) var(--theme-reveal-y, 50vh)); }
+    }
+
     html.theme-switching body,
     html.theme-switching body *,
     html.theme-switching body *::before,

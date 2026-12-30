@@ -160,7 +160,32 @@
       'maintenance-export-logs': () => maintenanceExportLogs(),
       'maintenance-cleanup-logs': () => maintenanceCleanupLogs(),
       'open-appearance': () => openAppearanceModal(),
-      'set-theme': el => { appearanceState.theme = el.dataset.theme; writeJsonStorage(APPEARANCE_KEY, appearanceState); applyAppearance(); openAppearanceModal(); },
+      'set-theme': el => {
+        const theme = el.dataset.theme;
+        if (!theme) return;
+        const apply = (disableThemeTransition = false) => {
+          appearanceState.theme = theme;
+          writeJsonStorage(APPEARANCE_KEY, appearanceState);
+          applyAppearance({ disableThemeTransition });
+          openAppearanceModal();
+        };
+        const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const canReveal = typeof document.startViewTransition === 'function' && !reduceMotion && typeof el.getBoundingClientRect === 'function';
+        if (!canReveal || document.documentElement.dataset.theme === theme) {
+          apply();
+          return;
+        }
+        const rect = el.getBoundingClientRect();
+        const x = rect.left + rect.width / 2;
+        const y = rect.top + rect.height / 2;
+        const radius = Math.ceil(Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y)));
+        const root = document.documentElement;
+        root.classList.remove('theme-switching');
+        root.style.setProperty('--theme-reveal-x', `${x}px`);
+        root.style.setProperty('--theme-reveal-y', `${y}px`);
+        root.style.setProperty('--theme-reveal-r', `${radius}px`);
+        document.startViewTransition(() => apply(true));
+      },
       'set-font-size': el => { appearanceState.fontSize = el.dataset.size; writeJsonStorage(APPEARANCE_KEY, appearanceState); applyAppearance(); openAppearanceModal(); },
       'set-print-template': el => {
         writeJsonStorage(PRINT_TEMPLATE_KEY, { value: el.dataset.template });
@@ -183,6 +208,15 @@
       if (!handler) return;
       handler(trigger, e);
     });
+
+    document.addEventListener('pointermove', (e) => {
+      if (!e.target || !e.target.closest) return;
+      const card = e.target.closest('.dashboard-module');
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty('--spot-x', `${Math.round(e.clientX - rect.left)}px`);
+      card.style.setProperty('--spot-y', `${Math.round(e.clientY - rect.top)}px`);
+    }, { passive: true });
 
     document.addEventListener('change', (e) => {
       if (e.target.classList.contains('audio-select')) updateAudioSelection();

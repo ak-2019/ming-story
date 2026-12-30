@@ -1131,7 +1131,7 @@
           ${progressMeta}
         </div>
         ${progressBar}
-        <ol class="chronology-years" id="chronology-years-${eraIndex}">${years.join('')}</ol>
+        <div class="chronology-years-wrap"><ol class="chronology-years" id="chronology-years-${eraIndex}">${years.join('')}</ol></div>
       </section>`;
     }
 
