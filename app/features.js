@@ -342,11 +342,11 @@
     }
 
     const LOG_TASK_TYPES = {
-      'move-audio': { label: '音频整理', seal: '移', color: '#2563a8', action: '撤回整理' },
-      'remove-content': { label: '文档修改', seal: '删', color: '#6b4c8a', action: '恢复文档' },
-      'before-restore': { label: '恢复前版本', seal: '存', color: '#8b7355', action: '恢复此版本' },
-      'rename': { label: '批量重命名', seal: '名', color: '#8b5a2b', action: '撤回重命名' },
-      'move-entry': { label: '移动项目', seal: '移', color: '#2563a8', action: '撤回移动' }
+      'move-audio': { label: '音频整理', seal: '移', color: 'var(--log-move)', action: '撤回整理' },
+      'remove-content': { label: '文档修改', seal: '删', color: 'var(--log-delete)', action: '恢复文档' },
+      'before-restore': { label: '恢复前版本', seal: '存', color: 'var(--log-default)', action: '恢复此版本' },
+      'rename': { label: '批量重命名', seal: '名', color: 'var(--log-rename)', action: '撤回重命名' },
+      'move-entry': { label: '移动项目', seal: '移', color: 'var(--log-move)', action: '撤回移动' }
     };
 
     const LOG_FILTERS = [
@@ -358,22 +358,22 @@
     ];
 
     const LOG_STYLES = {
-      '移动撤回音频':          { color: '#2563a8', soft: 'rgba(37,99,168,0.1)', seal: '移', kind: 'move' },
-      '移动撤回音频-跳过':     { color: '#9a7209', soft: 'rgba(154,114,9,0.12)', seal: '跳', kind: 'move', issue: true },
-      '移动撤回音频-失败':     { color: '#c0392b', soft: 'rgba(192,57,43,0.1)', seal: '败', kind: 'move', issue: true },
-      '撤回音频整理':          { color: '#27713a', soft: 'rgba(39,113,58,0.1)', seal: '撤', kind: 'restore' },
-      '删除返场故事内容':      { color: '#6b4c8a', soft: 'rgba(107,76,138,0.1)', seal: '删', kind: 'delete' },
-      '删除返场故事内容-跳过': { color: '#9a7209', soft: 'rgba(154,114,9,0.12)', seal: '跳', kind: 'delete', issue: true },
-      '删除返场故事内容-失败': { color: '#c0392b', soft: 'rgba(192,57,43,0.1)', seal: '败', kind: 'delete', issue: true },
-      '恢复文档备份':          { color: '#27713a', soft: 'rgba(39,113,58,0.1)', seal: '恢', kind: 'restore' },
-      '批量重命名':            { color: '#8b5a2b', soft: 'rgba(139,90,43,0.1)', seal: '名', kind: 'move' },
-      '撤回批量重命名':        { color: '#27713a', soft: 'rgba(39,113,58,0.1)', seal: '撤', kind: 'restore' },
-      '移动项目':              { color: '#2563a8', soft: 'rgba(37,99,168,0.1)', seal: '移', kind: 'move' },
-      '撤回移动':              { color: '#27713a', soft: 'rgba(39,113,58,0.1)', seal: '撤', kind: 'restore' },
-      '目录备份':              { color: '#8b5a2b', soft: 'rgba(139,90,43,0.1)', seal: '备', kind: 'restore' },
-      '移动撤回音频-警告':     { color: '#9a7209', soft: 'rgba(154,114,9,0.12)', seal: '警', kind: 'move', issue: true },
+      '移动撤回音频':          { color: 'var(--log-move)', soft: 'var(--log-move-soft)', seal: '移', kind: 'move' },
+      '移动撤回音频-跳过':     { color: 'var(--log-warn)', soft: 'var(--log-warn-soft)', seal: '跳', kind: 'move', issue: true },
+      '移动撤回音频-失败':     { color: 'var(--log-danger)', soft: 'var(--log-danger-soft)', seal: '败', kind: 'move', issue: true },
+      '撤回音频整理':          { color: 'var(--log-success)', soft: 'var(--log-success-soft)', seal: '撤', kind: 'restore' },
+      '删除返场故事内容':      { color: 'var(--log-delete)', soft: 'var(--log-delete-soft)', seal: '删', kind: 'delete' },
+      '删除返场故事内容-跳过': { color: 'var(--log-warn)', soft: 'var(--log-warn-soft)', seal: '跳', kind: 'delete', issue: true },
+      '删除返场故事内容-失败': { color: 'var(--log-danger)', soft: 'var(--log-danger-soft)', seal: '败', kind: 'delete', issue: true },
+      '恢复文档备份':          { color: 'var(--log-success)', soft: 'var(--log-success-soft)', seal: '恢', kind: 'restore' },
+      '批量重命名':            { color: 'var(--log-rename)', soft: 'var(--log-rename-soft)', seal: '名', kind: 'move' },
+      '撤回批量重命名':        { color: 'var(--log-success)', soft: 'var(--log-success-soft)', seal: '撤', kind: 'restore' },
+      '移动项目':              { color: 'var(--log-move)', soft: 'var(--log-move-soft)', seal: '移', kind: 'move' },
+      '撤回移动':              { color: 'var(--log-success)', soft: 'var(--log-success-soft)', seal: '撤', kind: 'restore' },
+      '目录备份':              { color: 'var(--log-rename)', soft: 'var(--log-rename-soft)', seal: '备', kind: 'restore' },
+      '移动撤回音频-警告':     { color: 'var(--log-warn)', soft: 'var(--log-warn-soft)', seal: '警', kind: 'move', issue: true },
     };
-    const LOG_DEFAULT_STYLE = { color: '#8b7355', soft: 'rgba(139,115,85,0.12)', seal: '记', kind: 'other' };
+    const LOG_DEFAULT_STYLE = { color: 'var(--log-default)', soft: 'var(--log-default-soft)', seal: '记', kind: 'other' };
     let logActiveFilter = 'all';
 
     function setLogFilter(filter) {
@@ -554,6 +554,36 @@
       }
     }
 
+    // ===== Sidebar Collapse =====
+    const SIDEBAR_COLLAPSED_KEY = 'fileManager_sidebarCollapsed';
+
+    function applySidebarCollapsed(collapsed) {
+      const main = document.querySelector('.main');
+      if (!main) return;
+      const isCollapsed = Boolean(collapsed);
+      main.classList.toggle('sidebar-collapsed', isCollapsed);
+      const collapseBtn = document.getElementById('sidebarCollapseButton');
+      const expandBtn = document.getElementById('sidebarExpandButton');
+      if (collapseBtn) collapseBtn.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
+      if (expandBtn) expandBtn.setAttribute('aria-expanded', isCollapsed ? 'true' : 'false');
+    }
+
+    function toggleSidebar(force) {
+      const main = document.querySelector('.main');
+      if (!main) return;
+      const next = typeof force === 'boolean' ? force : !main.classList.contains('sidebar-collapsed');
+      applySidebarCollapsed(next);
+      try { localStorage.setItem(SIDEBAR_COLLAPSED_KEY, next ? '1' : '0'); } catch (e) {}
+      const active = document.activeElement;
+      if (next) {
+        if (active && active.closest && active.closest('.sidebar')) {
+          document.getElementById('sidebarExpandButton')?.focus();
+        }
+      } else if (active && active.id === 'sidebarExpandButton') {
+        document.getElementById('sidebarCollapseButton')?.focus();
+      }
+    }
+
     // ===== Resize Handle =====
     (function() {
       const handle = document.getElementById('resizeHandle');
@@ -563,6 +593,9 @@
       let savedWidth = NaN;
       try { savedWidth = Number(localStorage.getItem(widthKey)); } catch (e) {}
       if (savedWidth >= 200 && savedWidth <= 600) sidebar.style.width = savedWidth + 'px';
+      let savedCollapsed = false;
+      try { savedCollapsed = localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === '1'; } catch (e) {}
+      applySidebarCollapsed(savedCollapsed);
       handle.title = '拖动调整宽度，双击恢复默认';
 
       handle.addEventListener('mousedown', (e) => {

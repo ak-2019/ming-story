@@ -17,6 +17,9 @@
         setHeaderMoreOpen(Boolean(menu && menu.hidden));
       },
       'open-motto': () => openMottoOverlay(),
+      'toggle-sidebar': () => toggleSidebar(),
+      'show-home': () => showHomeView(),
+      'welcome-recent': el => previewFile(el.dataset.path, el.dataset.file, { fromRecent: true }),
       'open-global-search': () => openGlobalSearch(),
       'global-search-backdrop': (el, e) => { if (e.target === el) closeGlobalSearch(); },
       'global-search-clear': () => {
@@ -152,7 +155,6 @@
       'open-file-path': el => { closeModal(); previewFile(el.dataset.path, el.dataset.file); },
       'locate-folder-name': el => { closeModal(); jumpToTreeItem(el.dataset.folder, { type: 'directory' }); },
       'open-maintenance': () => openMaintenanceModal(),
-      'welcome-recent': el => previewFile(el.dataset.path, el.dataset.file),
       'maintenance-root-backup': () => maintenanceRootBackup(),
       'maintenance-inspect': () => maintenanceInspectBackups(),
       'maintenance-cleanup-restored': () => maintenanceCleanup('restored'),
@@ -248,6 +250,29 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.isComposing || e.keyCode === 229) return;
+      const openMoreMenu = document.getElementById('headerMoreMenu');
+      if (openMoreMenu && !openMoreMenu.hidden) {
+        const menuItems = [...openMoreMenu.querySelectorAll('.header-more-item')];
+        if (menuItems.length && ['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) {
+          const currentIndex = menuItems.indexOf(document.activeElement);
+          let nextIndex = 0;
+          if (e.key === 'End') nextIndex = menuItems.length - 1;
+          else if (e.key === 'ArrowDown') nextIndex = currentIndex < 0 ? 0 : (currentIndex + 1) % menuItems.length;
+          else if (e.key === 'ArrowUp') nextIndex = currentIndex < 0 ? menuItems.length - 1 : (currentIndex - 1 + menuItems.length) % menuItems.length;
+          e.preventDefault();
+          menuItems[nextIndex].focus();
+          return;
+        }
+        if (e.key === 'Tab') {
+          const focusInMenu = e.target && e.target.closest && e.target.closest('#headerMoreMenu');
+          closeHeaderMore();
+          if (focusInMenu) {
+            e.preventDefault();
+            document.getElementById('headerMoreButton')?.focus();
+            return;
+          }
+        }
+      }
       if (e.key === 'Escape' && document.querySelector('#headerMoreMenu:not([hidden])')) {
         e.preventDefault();
         closeHeaderMore();

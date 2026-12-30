@@ -44,6 +44,21 @@
       --info: #2563a8;
       --info-soft: rgba(37,99,168,0.12);
       --info-ink: #2563a8;
+      /* 操作日志标签色 */
+      --log-move: #2563a8;
+      --log-delete: #6b4c8a;
+      --log-rename: #8b5a2b;
+      --log-success: #27713a;
+      --log-warn: #9a7209;
+      --log-danger: #c0392b;
+      --log-default: #8b7355;
+      --log-move-soft: rgba(37,99,168,0.10);
+      --log-delete-soft: rgba(107,76,138,0.10);
+      --log-rename-soft: rgba(139,90,43,0.10);
+      --log-success-soft: rgba(39,113,58,0.10);
+      --log-warn-soft: rgba(154,114,9,0.12);
+      --log-danger-soft: rgba(192,57,43,0.10);
+      --log-default-soft: rgba(139,115,85,0.12);
       /* 文件类型 */
       --word-badge: #7b4a2e;
       --excel-badge: #3a6b35;
@@ -790,6 +805,13 @@
       flex: 1;
       overflow: hidden;
     }
+
+    .main.sidebar-collapsed .sidebar,
+    .main.sidebar-collapsed .resize-handle { display: none; }
+
+    .main .sidebar-expand-btn { display: none; }
+    .main.sidebar-collapsed .sidebar-expand-btn { display: inline-flex; }
+    .toolbar > .sidebar-expand-btn { padding: 8px 12px; }
 
     /* Sidebar — 目录卷 */
     .sidebar {
@@ -3286,7 +3308,7 @@
     .log-files { margin-top: 6px; }
     .log-files summary { color: var(--ink-subtle); font-size: 11.5px; cursor: pointer; }
     .log-files summary:hover { color: var(--primary); }
-    .log-file-list { margin-top: 6px; padding: 3px 10px; border-radius: 4px; background: rgba(44,24,16,0.035); }
+    .log-file-list { margin-top: 6px; padding: 3px 10px; border-radius: 4px; background: var(--surface-2); }
 
     .log-file {
       padding: 3px 0;
@@ -4791,6 +4813,20 @@
       --info: #7ab3ee;
       --info-soft: rgba(122,179,238,0.18);
       --info-ink: #8fc0f2;
+      --log-move: #8fc0f2;
+      --log-delete: #c9a8ee;
+      --log-rename: #d19a5e;
+      --log-success: #8fd3a4;
+      --log-warn: #e6c77a;
+      --log-danger: #f09083;
+      --log-default: #c9b7a0;
+      --log-move-soft: rgba(143,192,242,0.14);
+      --log-delete-soft: rgba(201,168,238,0.14);
+      --log-rename-soft: rgba(209,154,94,0.14);
+      --log-success-soft: rgba(143,211,164,0.14);
+      --log-warn-soft: rgba(230,199,122,0.14);
+      --log-danger-soft: rgba(240,144,131,0.14);
+      --log-default-soft: rgba(201,183,160,0.14);
       --overlay: rgba(0,0,0,0.62);
       --word-badge: #c98a64;
       --excel-badge: #7fb07a;
@@ -4820,6 +4856,8 @@
     html[data-theme="dark"] .module-backup { --module-color: #b392d6; --module-soft: rgba(179,146,214,0.16); }
     html[data-theme="dark"] .dashboard-series-normal { background: #d19a5e; }
     html[data-theme="dark"] .dashboard-series-backup { background: #b392d6; }
+    html[data-theme="dark"] .log-task-seal,
+    html[data-theme="dark"] .log-entry-tag i { color: var(--canvas); }
     html[data-theme="dark"] .word-preview-container { background: #f7f3eb; }
     html[data-theme="eye"] .preview-area { background: var(--canvas); }
 

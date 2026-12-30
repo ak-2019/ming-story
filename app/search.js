@@ -68,6 +68,13 @@
       writeJsonStorage(RECENT_FILES_KEY, { items });
     }
 
+    function removeRecentFile(fullPath) {
+      if (!fullPath) return;
+      const store = readJsonStorage(RECENT_FILES_KEY, { items: [] });
+      const items = Array.isArray(store.items) ? store.items.filter(item => item && item.fullPath !== fullPath) : [];
+      writeJsonStorage(RECENT_FILES_KEY, { items });
+    }
+
     function globalSearchVisibleGroups() {
       const groups = [];
       for (const group of globalSearchState.results || []) {

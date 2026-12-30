@@ -1740,6 +1740,25 @@
       area.scrollTop = 0;
     }
 
+    function showHomeView() {
+      stopDashboardRequest();
+      closeChronologyDrawer({ restoreFocus: false });
+      if (activePreviewController) {
+        activePreviewController.abort();
+        activePreviewController = null;
+      }
+      previewRequestId++;
+      clearWordPreviewListeners();
+      stopAudioPreview();
+      if (typeof clearDocumentListReturn === 'function') clearDocumentListReturn();
+      lastPreviewRequest = null;
+      currentPreviewNeighbors = null;
+      currentPreviewPath = '';
+      activeLabel = null;
+      document.querySelectorAll('.tree-label.active').forEach(el => el.classList.remove('active'));
+      showWelcomePlaceholder();
+    }
+
     function leaveChronology() {
       closeChronologyDrawer({ restoreFocus: false });
       setChronologyButtonActive(false);

@@ -98,6 +98,12 @@
         if (requestId !== previewRequestId || requestRootContextId !== rootContextId || requestRoot !== currentRoot) return;
 
         if (!data.success) {
+          if (options.fromRecent && /不存在|不是文件/.test(String(data.error || ''))) {
+            removeRecentFile(fullPath);
+            showToast(`最近文件已不存在或已移动：${fileName}`, 'info');
+            showHomeView();
+            return;
+          }
           if (data.code === 'FILE_TOO_LARGE' || data.code === 'PREVIEW_UNAVAILABLE') {
             const noticeTitle = data.code === 'FILE_TOO_LARGE'
               ? '文件较大，已停止浏览器预览'
