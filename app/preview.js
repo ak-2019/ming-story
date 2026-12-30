@@ -1496,8 +1496,8 @@
     function dashboardAudioDefinitions() {
       return [
         { key: 'body', label: '正文音频', description: '文件名含“第N集”', series: 'body', color: 'var(--primary)' },
-        { key: 'normalEncore', label: '正常返场', description: '不含“第N集”，且文件名不含“撤回”', series: 'normal-encore', color: 'var(--success)' },
-        { key: 'revokedEncore', label: '撤回返场', description: '不含“第N集”，且文件名含“撤回”', series: 'revoked-encore', color: '#2563a8' }
+        { key: 'normalEncore', label: '正常返场', description: '不含“第N集”，且文件名不含“撤回”', series: 'normal-encore', color: 'var(--success-ink)' },
+        { key: 'revokedEncore', label: '撤回返场', description: '不含“第N集”，且文件名含“撤回”', series: 'revoked-encore', color: 'var(--info-ink)' }
       ];
     }
 
