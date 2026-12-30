@@ -15,12 +15,15 @@ const {
   startAppServer
 } = require('../test-support/helpers');
 
+const APP_SCRIPT_FILES = ['core', 'chronology', 'preview', 'features', 'search', 'tools', 'main'];
+
 function readFrontend() {
   const root = path.join(__dirname, '..');
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(root, 'styles.css'), 'utf8');
-  const js = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
-  return { html, css, js, all: `${html}\n${css}\n${js}` };
+  const scripts = APP_SCRIPT_FILES.map(name => fs.readFileSync(path.join(root, 'app', `${name}.js`), 'utf8'));
+  const js = scripts.join('\n');
+  return { html, css, js, scripts, all: `${html}\n${css}\n${js}` };
 }
 
 test('统计概览按模块、剧集标记和音频类型正确分类', async t => {
@@ -180,6 +183,51 @@ test('Word 修改前备份并可恢复原内容', async t => {
   const restore = await jsonRequest(serverPort(server), 'POST', '/api/restore-task', { root, taskId: remove.taskId });
   assert.equal(restore.data.success, true);
   assert.equal(fs.readFileSync(file).equals(original), true);
+});
+
+test('Word 删除撤回段落时保留文档结构与末尾节属性', async t => {
+  const JSZip = require('jszip');
+  const root = makeTempDir();
+  const file = path.join(root, '表格故事.docx');
+  const zip = new JSZip();
+  zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+</Types>`);
+  zip.folder('_rels').file('.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+</Relationships>`);
+  const body = '<w:p><w:r><w:t>开场</w:t></w:r></w:p>'
+    + '<w:p><w:r><w:t>返场故事 撤回</w:t></w:r></w:p>'
+    + '<w:tbl><w:tr><w:tc><w:p><w:r><w:t>表格内容</w:t></w:r></w:p></w:tc></w:tr></w:tbl>'
+    + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/></w:sectPr>';
+  zip.folder('word').file('document.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}</w:body></w:document>`);
+  fs.writeFileSync(file, await zip.generateAsync({ type: 'nodebuffer' }));
+  const server = await startAppServer(app);
+  t.after(async () => {
+    await closeServer(server);
+    fs.rmSync(root, { recursive: true, force: true });
+  });
+  const port = serverPort(server);
+  const scan = await ssePost(port, '/api/find-keywords', { root });
+  assert.equal(scan.success, true);
+  assert.equal(scan.data.length, 1);
+  const remove = await ssePost(port, '/api/remove-content', { root, items: scan.data });
+  assert.deepEqual(remove.summary, { success: 1, skipped: 0, failed: 0 });
+  const changedZip = await JSZip.loadAsync(fs.readFileSync(file));
+  const changedXml = await changedZip.file('word/document.xml').async('string');
+  assert.ok(changedXml.includes('<w:sectPr>'));
+  assert.ok(!changedXml.includes('</w:tc>'));
+  assert.ok(!changedXml.includes('</w:tbl>'));
+  assert.ok(!changedXml.includes('表格内容'));
+  const changedText = await mammoth.extractRawText({ buffer: fs.readFileSync(file) });
+  assert.ok(changedText.value.includes('开场'));
+  assert.ok(!changedText.value.includes('返场故事'));
+  assert.ok(!changedText.value.includes('表格内容'));
 });
 
 test('Word 安装失败且临时原文件丢失时仍保留任务并可恢复', async t => {
@@ -392,13 +440,14 @@ test('Excel 超出行数上限时会停止预览', async t => {
 });
 
 test('知行合一牌匾复用同一组件且页面脚本可编译', () => {
-  const { html, js, all: page } = readFrontend();
+  const { html, scripts, all: page } = readFrontend();
   const inlineScripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
     .map(match => match[1])
     .filter(script => script.trim());
 
   assert.match(html, /<link rel="stylesheet" href="styles\.css">/);
-  assert.match(html, /<script src="app\.js"><\/script>/);
+  assert.match(html, /<script src="app\/core\.js"><\/script>/);
+  assert.match(html, /<script src="app\/main\.js"><\/script>/);
   assert.match(page, /id="brandMottoButton"[^>]+data-action="open-motto"/);
   assert.doesNotMatch(page, /\son(?:click|change|input|keydown)="/);
   assert.match(page, /id="welcomeMottoMount"/);
@@ -419,7 +468,10 @@ test('知行合一牌匾复用同一组件且页面脚本可编译', () => {
   for (const script of inlineScripts) {
     assert.doesNotThrow(() => new Function(script), '页面内联脚本存在语法错误');
   }
-  assert.doesNotThrow(() => new Function(js), 'app.js 存在语法错误');
+  assert.equal(scripts.length, APP_SCRIPT_FILES.length);
+  for (const script of scripts) {
+    assert.doesNotThrow(() => new Function(script), 'app 脚本存在语法错误');
+  }
 });
 
 test('时间轴纪年包含 17 个年号、谥号、皇帝档案与大事记数据', () => {
@@ -460,15 +512,112 @@ test('时间轴纪年包含 17 个年号、谥号、皇帝档案与大事记数�
   assert.match(page, /function parseEpisodeMapEntry\(entry\)/);
   assert.match(page, /function setEpisodeMapOverride\(folderName, eraIndex, year\)/);
   assert.match(page, /function rebuildChronologyEpisodeIndex\(\)/);
-  assert.match(page, /function runChronologyPrint\(mode\)/);
+  assert.match(page, /function runChronologyPrint\(mode, template = 'view'\)/);
   assert.match(page, /function getAudioPlaylist\(fullPath\)/);
   assert.match(page, /function initAudioPreview\(data, options = \{\}\)/);
   assert.match(page, /function renderGlobalSearchResults\(\)/);
   assert.match(page, /function executeGlobalSearchItem\(item\)/);
+  assert.match(page, /function renderChronologyDataManagerHtml\(\)/);
+  assert.match(page, /function buildChronologyYearPackText\(eraIndex, year\)/);
+  assert.match(page, /function getChronologyGapSummary\(\)/);
+  assert.match(page, /function findDuplicateAudio\(\)/);
+  assert.match(page, /function openBatchRenameModal\(\)/);
+  assert.match(page, /function openMaintenanceModal\(\)/);
+  assert.match(page, /function openAppearanceModal\(\)/);
+  assert.match(page, /function openShortcutsHelp\(\)/);
+  assert.match(page, /function recordClientDiagnostic\(kind, message/);
+  assert.match(page, /function initTreeDragAndDrop\(\)/);
+  assert.match(page, /function loadZipPreview\(root, filePath\)/);
   assert.match(page, /@media print \{/);
+  assert.match(page, /html\[data-theme="dark"\]/);
+  assert.match(page, /print-template-events/);
+  assert.match(page, /print-template-landscape \.chronology\[data-view\] \.chronology-years/);
+  assert.match(page, /function ensureAudioGlobalList\(root\)/);
+  assert.match(page, /let autoplayPending = Boolean\(options\.autoplay\);/);
+  assert.match(page, /let audioPreviewPath = '';/);
+  assert.match(page, /audioStopCurrentAudio = \(\) => \{ stopped = true; \};/);
+  assert.match(page, /globalSearchState\.requestId\+\+;/);
+  assert.match(page, /function isValidChronologyEras\(eras\)/);
+  assert.match(page, /snapshot\.eras = chronologyCustomData\.eras/);
+  assert.match(page, /if \(isValidChronologyEras\(chronologyCustomData\.eras\)\) \{/);
+  assert.match(page, /function setGlobalSearchFilter\(filter\)/);
+  assert.match(page, /function expandGlobalSearchGroup\(groupKey\)/);
+  assert.match(page, /function maybeShowGlobalSearchInput\(\)/);
+  assert.match(page, /let maintenanceBusy = false;/);
+  assert.match(page, /function escapeRegExpText\(text\)/);
+  assert.match(page, /pdf: 'PDF', zip: 'ZIP 压缩包'/);
+  assert.match(page, /function flushChronologyNoteSave\(\)/);
+  assert.match(page, /delete episode\.eraIndex;/);
+  assert.match(page, /let chronologyDrawerReturnSelector = '';/);
+  assert.match(page, /audioGlobalList = \{ root: '', items: \[\] \};/);
+  assert.match(page, /const modalStillOpen = \(\) => Boolean\(loadingMarker/);
+  assert.match(page, /color-scheme: dark;/);
+  assert.match(page, /function normalizeChronologyEras\(eras\)/);
+  assert.match(page, /if \(payload && payload\.error\) message = payload\.error;/);
+  assert.match(page, /const truncatedNote = payload\.truncated/);
+  assert.match(page, /try \{ localStorage\.setItem\('fileManager_root', currentRoot\); \} catch \(e\) \{\}/);
+  assert.match(page, /系统数据文件夹不支持批量重命名/);
+  assert.match(page, /if \(items\.length > 200\) return showToast\('一次最多重命名 200 个项目/);
+  assert.match(page, /body\.is-printing-chronology \{\n\s+--primary: #a93226;/);
+  assert.match(page, /body\.is-printing-chronology \.chronology-event-cat/);
+  assert.match(page, /let chronologyEpisodeLoadPromise = null;/);
+  assert.match(page, /hasMore = Boolean\(pagination && pagination\.hasMore\);/);
+  assert.match(page, /\['__proto__', 'constructor', 'prototype'\]/);
+  assert.match(page, /'目录备份':\s+\{ color:/);
+  assert.match(page, /if \(e\.isComposing \|\| e\.keyCode === 229\) return;/);
+  assert.match(page, /previewSkeleton\('正在展卷\.\.\.'\);\n\s+area\.scrollTop = 0;/);
+  assert.match(page, /if \(isFreshOpen \|\| modal\.dataset\.modalTitle !== title\) modal\.scrollTop = 0;/);
+  assert.match(page, /clrBtn\.textContent = '清除筛选';/);
+  assert.match(page, /if \(audioGlobalList\.root === root\) return audioGlobalList;/);
+  assert.match(page, /if \(getAudioPrefs\(\)\.scope === 'all' && audioGlobalList\.root !== requestRoot\) \{/);
+  assert.match(page, /if \(nextScope === 'all' && audioGlobalList\.root !== currentRoot\) \{/);
+  assert.match(page, /if \(children\.classList\.contains\('open'\) && \(node\._loaded \|\| node\._loading\)\) \{/);
+  assert.match(page, /if \(parsed\.events !== undefined && \(!parsed\.events \|\| typeof parsed\.events !== 'object' \|\| Array\.isArray\(parsed\.events\)\)\) \{/);
+  assert.match(page, /if \(parsed\.compare !== undefined && \(!parsed\.compare \|\| typeof parsed\.compare !== 'object' \|\| Array\.isArray\(parsed\.compare\)\)\) \{/);
+  assert.match(page, /overlay\.classList\.remove\('show'\);\n\s+if \(modalFocusFrame\) \{ cancelAnimationFrame\(modalFocusFrame\); modalFocusFrame = 0; \}\n\s+chronologyDataManagerOpen = false;/);
+  assert.match(page, /if \(folderName === '__proto__'\) Object\.defineProperty\(map, folderName/);
+  assert.match(page, /if \(!Object\.prototype\.hasOwnProperty\.call\(map, folderName\)\) return;/);
+  assert.match(page, /if \(!overlay \|\| !overlay\.classList\.contains\('show'\) \|\| !modal \|\| modal\.dataset\.modalTitle !== '数据安全与维护'\) return;/);
+  assert.match(page, /data\.fileName\.toLowerCase\(\)\.endsWith\('\.log'\)/);
+  const serverSource = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+  assert.match(serverSource, /ext === '\.jpg' \? 'image\/jpeg'/);
+  assert.match(page, /if \(modalFocusFrame\) cancelAnimationFrame\(modalFocusFrame\);/);
+  assert.match(page, /let confirmFocusFrame = requestAnimationFrame/);
+  assert.match(page, /e\.target\.closest\('button, a, \.tree-label, summary'\)/);
+  assert.match(page, /const containerId = button && button\.dataset && button\.dataset\.target \? button\.dataset\.target : 'logContent';/);
+  assert.match(page, /data-target="logPreviewContent"/);
+  assert.match(page, /data-target="logContent"/);
+  assert.match(page, /const logSearchStates = new Map\(\);/);
+  assert.match(page, /const loadingMarker = document\.querySelector\('#modalContent \.preview-placeholder'\);/);
+  assert.match(page, /if \(loadRootContextId !== rootContextId \|\| loadRoot !== currentRoot\)/);
+  assert.match(page, /if \(batchRenameState\.root !== currentRoot \|\| batchRenameState\.rootContextId !== rootContextId\)/);
+  assert.match(page, /root: batchRenameState\.root/);
+  assert.match(page, /if \(rootContext !== rootContextId\) \{ runGlobalSearch\(\); return; \}/);
+  assert.match(page, /const rootContext = rootContextId;/);
+  assert.match(page, /if \(!overlayOpen && \(!typing \|\| typing\.id === 'wordSearchInput'\)\) \{/);
+  assert.match(page, /if \(!cleaned\) cleanupTimer = setTimeout\(cleanup, 60000\);/);
+  assert.match(page, /const prefix = elText\.slice\(0, 10\);/);
+  assert.match(page, /function mapTableRowCells\(rows\)/);
+  assert.match(page, /wrap\.dataset\.col = String\(colIdx\);/);
+  assert.match(page, /settled = true;\n\s+try \{ if \(onDone\) onDone\(msg\); \} catch \(callbackError\) \{ console\.error\(callbackError\); \}/);
+  assert.match(page, /if \(dirTop === '备份文件夹' \|\| dirTop === '操作日志' \|\| dirTop === '撤回文件夹'\)/);
+  assert.match(serverSource, /top === '备份文件夹' \|\| top === '操作日志' \|\| top === '撤回文件夹'/);
+  assert.match(serverSource, /if \(dirTop === '备份文件夹' \|\| dirTop === '操作日志' \|\| dirTop === '撤回文件夹'\)/);
+  assert.match(serverSource, /const stamp = new Date\(\)\.toISOString\(\)\.replace\(\/\[-:TZ\.\]\/g, ''\)\.slice\(0, 17\);/);
+  assert.match(serverSource, /entryBuffer\.length > ZIP_ENTRY_TEXT_LIMIT/);
+  assert.match(serverSource, /const writeChunk = chunk => new Promise/);
+  assert.match(serverSource, /target = assertWithinRoot\(rootDir, path\.join\(rootDir, relative\), \{ mustExist: false \}\);/);
+  assert.match(serverSource, /if \(bodyEnd < startPos\) throw new Error\('Word 文档结构不完整'\);/);
+  assert.match(page, /const scope = options\.type === 'directory' \? labels\.filter\(label => label\.dataset\.type === 'directory'\) : labels;/);
+  assert.match(page, /if \(options\.fullPath\) \{\n\s+const key = pathKey\(options\.fullPath\);/);
+  assert.match(page, /jumpToTreeItem\(item\.name, \{ fullPath: item\.fullPath, type: 'directory' \}\);/);
+  assert.match(page, /jumpToTreeItem\(folderName, \{ type: 'directory' \}\);/);
+  assert.match(page, /jumpToTreeItem\(el\.dataset\.folder, \{ type: 'directory' \}\)/);
+  assert.match(page, /&& !\['__proto__', 'constructor', 'prototype'\]\.includes\(era\.name\.trim\(\)\)/);
+  assert.match(page, /if \(!Object\.prototype\.hasOwnProperty\.call\(MING_EVENTS, era\.name\)\) MING_EVENTS\[era\.name\] = \{\};/);
   assert.match(page, /data-action="chronology-toggle-era"/);
   assert.match(page, /function toggleChronologyEra\(index\)/);
-  for (const action of ['chronology-set-view', 'chronology-expand-all', 'chronology-collapse-all', 'chronology-search-clear', 'chronology-open-year', 'chronology-drawer-close', 'chronology-drawer-step', 'chronology-copy-year', 'chronology-open-episode', 'chronology-locate-episode', 'chronology-export-md', 'chronology-export-csv', 'chronology-set-status', 'chronology-link-episode', 'chronology-reset-episode-map', 'chronology-print', 'chronology-print-year', 'audio-play-track', 'open-global-search', 'global-search-pick']) {
+  for (const action of ['chronology-set-view', 'chronology-expand-all', 'chronology-collapse-all', 'chronology-search-clear', 'chronology-open-year', 'chronology-drawer-close', 'chronology-drawer-step', 'chronology-copy-year', 'chronology-open-episode', 'chronology-locate-episode', 'chronology-export-md', 'chronology-export-csv', 'chronology-set-status', 'chronology-link-episode', 'chronology-reset-episode-map', 'chronology-print', 'chronology-print-year', 'chronology-data-manager', 'chronology-add-event', 'chronology-pack-open', 'audio-play-track', 'audio-toggle-scope', 'audio-add-bookmark', 'audio-set-rate', 'open-global-search', 'global-search-pick', 'global-search-filter', 'global-search-more', 'global-search-history', 'global-search-recent', 'global-search-command', 'open-batch-rename', 'apply-batch-rename', 'find-duplicates', 'zip-open-entry', 'open-maintenance', 'maintenance-root-backup', 'open-appearance', 'set-theme', 'set-font-size', 'set-print-template', 'open-shortcuts']) {
     assert.match(page, new RegExp(`'${action}':`), `缺少动作 ${action}`);
   }
   assert.match(page, /id="chronologyDrawer"/);
@@ -478,6 +627,11 @@ test('时间轴纪年包含 17 个年号、谥号、皇帝档案与大事记数�
   assert.match(page, /id="globalSearchInput"/);
   assert.match(page, /data-action="open-global-search"/);
   assert.match(page, /id="chronologyNoteInput"/);
+  assert.match(page, /id="maintenanceButton"/);
+  assert.match(page, /id="appearanceButton"/);
+  assert.match(page, /id="btnBatchRename"/);
+  assert.match(page, /id="btnFindDuplicates"/);
+  assert.match(page, /id="chronologyPrintTemplate"/);
   const episodeMap = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'episode-map.json'), 'utf8'));
   assert.equal(typeof episodeMap, 'object');
   assert.equal(Array.isArray(episodeMap), false);

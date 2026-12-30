@@ -30,7 +30,10 @@ const {
   TREE_STAT_CONCURRENCY,
   LOG_VIEW_LIMIT,
   LOG_VIEW_MAX_LINES,
-  OFFICE_ZIP_LIMITS
+  OFFICE_ZIP_LIMITS,
+  PDF_PREVIEW_LIMIT,
+  ZIP_PREVIEW_LIMIT,
+  SEARCH_CONTENT_LIMIT
 } = require('./config');
 const { toPosix, resolveRoot, assertWithinRoot, isSamePath } = require('./lib/path-guard');
 const { openSseStream } = require('./lib/sse');
@@ -53,14 +56,14 @@ class FileChangedError extends Error {
 
 app.use(express.json({ limit: '1mb' }));
 app.use((req, res, next) => {
-  if (shutdownPending && ['/api/move-revoked', '/api/remove-content', '/api/restore-task'].includes(req.path)) {
+  if (shutdownPending && ['/api/move-revoked', '/api/remove-content', '/api/restore-task', '/api/batch-rename', '/api/move-entry', '/api/root-backup', '/api/backups-cleanup', '/api/logs-cleanup'].includes(req.path)) {
     return res.status(503).json({ success: false, code: 'SERVER_STOPPING', error: '服务正在停止，未开始新的文件操作' });
   }
   next();
 });
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
 app.get('/styles.css', (req, res) => res.sendFile(path.join(__dirname, 'styles.css')));
-app.get('/app.js', (req, res) => res.sendFile(path.join(__dirname, 'app.js')));
+app.use('/app', express.static(path.join(__dirname, 'app'), { dotfiles: 'deny', index: false }));
 app.use('/libs', express.static(path.join(__dirname, 'libs'), { dotfiles: 'deny' }));
 app.use('/data', express.static(path.join(__dirname, 'data'), { dotfiles: 'deny', index: false }));
 
@@ -79,7 +82,7 @@ function isProjectDirectory(fullPath) {
 }
 
 function createTaskId(prefix) {
-  const stamp = new Date().toISOString().replace(/[-:TZ.]/g, '').slice(0, 14);
+  const stamp = new Date().toISOString().replace(/[-:TZ.]/g, '').slice(0, 17);
   return `${prefix}-${stamp}-${crypto.randomBytes(3).toString('hex')}`;
 }
 
@@ -783,6 +786,18 @@ app.get('/api/preview', async (req, res) => {
     if (ext === '.doc') {
       return res.json({ success: false, error: '暂不支持预览旧版 .doc 文件，请先用 Word 另存为 .docx。', fileName: path.basename(filePath), ...metadata });
     }
+    if (ext === '.pdf') {
+      if (fileStats.size > PDF_PREVIEW_LIMIT) {
+        return res.json({ success: false, code: 'FILE_TOO_LARGE', error: 'PDF 文件超过 100 MB，请使用本地阅读器打开。', type: 'pdf', fileName: path.basename(filePath), ...metadata });
+      }
+      return res.json({ success: true, type: 'pdf', fileName: path.basename(filePath), ...metadata });
+    }
+    if (ext === '.zip') {
+      if (fileStats.size > ZIP_PREVIEW_LIMIT) {
+        return res.json({ success: false, code: 'FILE_TOO_LARGE', error: '压缩包超过 500 MB，暂不预览。', type: 'zip', fileName: path.basename(filePath), ...metadata });
+      }
+      return res.json({ success: true, type: 'zip', fileName: path.basename(filePath), ...metadata });
+    }
     if (!previewKind) return res.json({ success: false, error: `不支持预览此文件类型: ${ext}` });
     const previewLimit = PREVIEW_LIMITS[previewKind];
     if (Number.isFinite(previewLimit) && fileStats.size > previewLimit) {
@@ -888,7 +903,7 @@ app.get('/api/preview', async (req, res) => {
       res.json({ success: true, type: 'text', data: content, fileName: path.basename(filePath), ...metadata });
     } else if (['.png', '.jpg', '.jpeg', '.gif', '.bmp', '.webp', '.svg'].includes(ext)) {
       const base64 = (await fs.promises.readFile(filePath)).toString('base64');
-      const mime = ext === '.svg' ? 'image/svg+xml' : `image/${ext.slice(1)}`;
+      const mime = ext === '.svg' ? 'image/svg+xml' : ext === '.jpg' ? 'image/jpeg' : `image/${ext.slice(1)}`;
       res.json({ success: true, type: 'image', data: `data:${mime};base64,${base64}`, fileName: path.basename(filePath), ...metadata });
     }
   } catch (e) {
@@ -1598,9 +1613,18 @@ async function removeContentFromLine(filePath, rootDir, taskId, candidate, onBac
   if (targetIdx === -1) return { modified: false, reason: '文件内容已变化，未找到匹配段落' };
 
   const startPos = paragraphs[targetIdx].index;
-  const lastParagraph = paragraphs[paragraphs.length - 1];
-  const endPos = lastParagraph.index + lastParagraph.length;
-  zip.file('word/document.xml', documentXml.substring(0, startPos) + documentXml.substring(endPos));
+  const bodyEnd = documentXml.lastIndexOf('</w:body>');
+  if (bodyEnd < startPos) throw new Error('Word 文档结构不完整');
+  const tail = documentXml.substring(startPos, bodyEnd);
+  let trailingSectPr = '';
+  const lastSectStart = tail.lastIndexOf('<w:sectPr');
+  if (lastSectStart >= 0) {
+    const candidate = tail.slice(lastSectStart);
+    if (/^<w:sectPr\b[^>]*\/>\s*$/.test(candidate) || /^<w:sectPr\b[^>]*>[\s\S]*<\/w:sectPr>\s*$/.test(candidate)) {
+      trailingSectPr = candidate.trim();
+    }
+  }
+  zip.file('word/document.xml', documentXml.substring(0, startPos) + trailingSectPr + documentXml.substring(bodyEnd));
   const newData = await zip.generateAsync({ type: 'nodebuffer' });
 
   if (!fs.readFileSync(filePath).equals(data)) {
@@ -1956,6 +1980,8 @@ app.post('/api/restore-task', async (req, res) => {
       result = await restoreWordTask(rootDir, taskId, manifest);
     } else if (manifest.type === 'move-audio') {
       result = await restoreAudioTask(rootDir, taskId, manifest);
+    } else if (manifest.type === 'rename' || manifest.type === 'move-entry') {
+      result = await restorePathMovesTask(rootDir, taskId, manifest);
     } else {
       throw new Error('该任务不能恢复');
     }
@@ -1990,6 +2016,12 @@ app.get('/api/backups', (req, res) => {
           }
           if (manifest.type === 'move-audio') {
             const pendingCount = manifest.items.filter(item => !item.restoredAt && !['failed', 'not-moved', 'missing', 'changed'].includes(item.status)).length;
+            return pendingCount > 0
+              ? { taskId, type: manifest.type, createdAt: manifest.createdAt, count: pendingCount }
+              : null;
+          }
+          if (manifest.type === 'rename' || manifest.type === 'move-entry') {
+            const pendingCount = manifest.items.filter(item => !item.restoredAt && !['failed', 'missing', 'changed'].includes(item.status)).length;
             return pendingCount > 0
               ? { taskId, type: manifest.type, createdAt: manifest.createdAt, count: pendingCount }
               : null;
@@ -2066,6 +2098,644 @@ app.get('/api/chronology-episodes', async (req, res) => {
       .filter(Boolean)
       .sort((a, b) => (a.episodeNumber || 0) - (b.episodeNumber || 0) || a.name.localeCompare(b.name, 'zh-CN'));
     res.json({ success: true, data: episodes });
+  } catch (e) {
+    res.json({ success: false, error: e.message });
+  }
+});
+
+// ========== API: PDF 内嵌预览 ==========
+app.get('/api/pdf', async (req, res) => {
+  try {
+    const rootDir = resolveRoot(req.query.root);
+    if (!req.query.path) return res.status(400).end();
+    const filePath = assertWithinRoot(rootDir, req.query.path, { type: 'file' });
+    if (path.extname(filePath).toLowerCase() !== '.pdf') return res.status(415).end();
+    const stats = await fs.promises.stat(filePath);
+    if (stats.size > PDF_PREVIEW_LIMIT) return res.status(413).end();
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': 'inline',
+      'Content-Length': String(stats.size),
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff'
+    });
+    const stream = fs.createReadStream(filePath);
+    stream.on('error', error => res.destroy(error));
+    res.on('close', () => stream.destroy());
+    stream.pipe(res);
+  } catch (e) {
+    if (!res.headersSent) res.status(400).end();
+    else res.destroy();
+  }
+});
+
+// ========== API: ZIP 压缩包列表与文本条目预览 ==========
+const ZIP_ENTRY_TEXT_LIMIT = 5 * 1024 * 1024;
+app.get('/api/zip', async (req, res) => {
+  try {
+    const rootDir = resolveRoot(req.query.root);
+    const filePath = assertWithinRoot(rootDir, req.query.path, { type: 'file' });
+    if (path.extname(filePath).toLowerCase() !== '.zip') return res.json({ success: false, error: '不是 ZIP 压缩包' });
+    const stats = await fs.promises.stat(filePath);
+    if (stats.size > ZIP_PREVIEW_LIMIT) return res.json({ success: false, error: '压缩包超过 500 MB，暂不预览' });
+    const buffer = await fs.promises.readFile(filePath);
+    const zip = await JSZip.loadAsync(buffer);
+    const allEntries = Object.values(zip.files);
+    if (!req.query.entry) {
+      const fileEntries = allEntries.filter(entry => !entry.dir);
+      const entries = fileEntries.slice(0, 500).map(entry => ({
+        name: entry.name,
+        size: entry._data && Number.isFinite(entry._data.uncompressedSize) ? entry._data.uncompressedSize : 0
+      }));
+      return res.json({ success: true, entries, truncated: fileEntries.length > 500, total: fileEntries.length });
+    }
+    const entry = zip.file(String(req.query.entry));
+    if (!entry) return res.json({ success: false, error: '压缩包内未找到该文件' });
+    const textExtensions = new Set(['.txt', '.md', '.json', '.csv', '.log', '.xml', '.html', '.css', '.js', '.yml', '.yaml', '.ini', '.srt']);
+    if (!textExtensions.has(path.extname(entry.name).toLowerCase())) {
+      return res.json({ success: false, error: '仅支持预览压缩包内的文本文件' });
+    }
+    const entrySize = entry._data && Number.isFinite(entry._data.uncompressedSize) ? entry._data.uncompressedSize : 0;
+    if (entrySize > ZIP_ENTRY_TEXT_LIMIT) {
+      return res.json({ success: false, error: '该条目解压后超过 5 MB，暂不预览' });
+    }
+    const entryBuffer = await entry.async('nodebuffer');
+    if (entryBuffer.length > ZIP_ENTRY_TEXT_LIMIT) {
+      return res.json({ success: false, error: '该条目解压后超过 5 MB，暂不预览' });
+    }
+    const content = entryBuffer.toString('utf8');
+    const limit = 200000;
+    res.json({ success: true, entry: entry.name, content: content.slice(0, limit), truncated: content.length > limit });
+  } catch (e) {
+    res.json({ success: false, error: e.message });
+  }
+});
+
+// ========== API: 全目录文件名与全文搜索 ==========
+const SEARCH_CONTENT_EXTENSIONS = new Set(['.docx', '.xlsx', '.txt', '.md', '.json', '.csv', '.log']);
+const SEARCH_SKIP_DIRECTORIES = new Set(['node_modules', '撤回文件夹', '备份文件夹', '操作日志', '.git']);
+
+async function searchRootFiles(rootDir, query, options = {}) {
+  const q = query.toLowerCase();
+  const limit = options.limit || 12;
+  const contentMode = options.content !== false;
+  const nameMatches = [];
+  const contentMatches = [];
+  let scannedFiles = 0;
+  let scannedDirectories = 0;
+  const queue = [{ dir: rootDir, depth: 0 }];
+  while (queue.length && scannedFiles < 8000 && (nameMatches.length < limit || contentMatches.length < limit)) {
+    const { dir, depth } = queue.shift();
+    let entries;
+    try {
+      entries = await fs.promises.readdir(dir, { withFileTypes: true });
+    } catch (e) {
+      continue;
+    }
+    scannedDirectories++;
+    for (const entry of entries) {
+      if (isIgnoredEntryName(entry.name) || entry.isSymbolicLink()) continue;
+      const fullPath = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (depth >= 6 || SEARCH_SKIP_DIRECTORIES.has(entry.name) || isProjectDirectory(fullPath)) continue;
+        queue.push({ dir: fullPath, depth: depth + 1 });
+        if (nameMatches.length < limit && entry.name.toLowerCase().includes(q)) {
+          nameMatches.push({ type: 'directory', name: entry.name, fullPath: toPosix(fullPath), parent: toPosix(path.relative(rootDir, dir)) || '.' });
+        }
+        continue;
+      }
+      if (!entry.isFile()) continue;
+      if (scannedFiles >= 8000) break;
+      scannedFiles++;
+      if (scannedFiles % 200 === 0) await yieldToEventLoop();
+      if (nameMatches.length < limit && entry.name.toLowerCase().includes(q)) {
+        nameMatches.push({
+          type: 'file',
+          name: entry.name,
+          fullPath: toPosix(fullPath),
+          parent: toPosix(path.relative(rootDir, dir)) || '.',
+          kind: path.extname(entry.name).slice(1).toLowerCase()
+        });
+        continue;
+      }
+      if (!contentMode || contentMatches.length >= limit) continue;
+      const ext = path.extname(entry.name).toLowerCase();
+      if (!SEARCH_CONTENT_EXTENSIONS.has(ext)) continue;
+      try {
+        const stats = await fs.promises.stat(fullPath);
+        if (stats.size > SEARCH_CONTENT_LIMIT) continue;
+        let text = '';
+        if (ext === '.docx') {
+          const extracted = await mammoth.extractRawText({ path: fullPath });
+          text = extracted.value || '';
+        } else if (ext === '.xlsx') {
+          const workbook = XLSX.readFile(fullPath, { cellDates: false });
+          text = workbook.SheetNames.map(name => XLSX.utils.sheet_to_csv(workbook.Sheets[name])).join('\n');
+        } else {
+          text = await fs.promises.readFile(fullPath, 'utf8');
+        }
+        const index = text.toLowerCase().indexOf(q);
+        if (index >= 0) {
+          const start = Math.max(0, index - 40);
+          const snippet = text.slice(start, index + q.length + 80).replace(/\s+/g, ' ').trim();
+          contentMatches.push({
+            type: 'file',
+            name: entry.name,
+            fullPath: toPosix(fullPath),
+            parent: toPosix(path.relative(rootDir, dir)) || '.',
+            snippet,
+            kind: ext.slice(1)
+          });
+        }
+      } catch (e) {}
+    }
+  }
+  return {
+    nameMatches: nameMatches.slice(0, limit),
+    contentMatches: contentMatches.slice(0, limit),
+    scannedFiles,
+    scannedDirectories
+  };
+}
+
+app.get('/api/search-files', async (req, res) => {
+  try {
+    const rootDir = resolveRoot(req.query.root);
+    const query = String(req.query.q || '').trim();
+    if (!query) {
+      return res.json({ success: true, data: { nameMatches: [], contentMatches: [], scannedFiles: 0, scannedDirectories: 0 } });
+    }
+    const parsedLimit = Number.parseInt(req.query.limit || '12', 10);
+    const limit = Number.isInteger(parsedLimit) && parsedLimit > 0 ? Math.min(parsedLimit, 30) : 12;
+    const data = await searchRootFiles(rootDir, query, { limit, content: req.query.content !== '0' });
+    res.json({ success: true, data });
+  } catch (e) {
+    res.json({ success: false, error: e.message });
+  }
+});
+
+// ========== API: 全部音频列表（跨文件夹播放） ==========
+app.get('/api/audio-list', async (req, res) => {
+  try {
+    const rootDir = resolveRoot(req.query.root);
+    const result = await collectMatchingFiles(rootDir, fullPath => AUDIO_EXTENSIONS.has(path.extname(fullPath).toLowerCase()), {});
+    const files = result.files.map(fullPath => ({
+      name: path.basename(fullPath),
+      fullPath: toPosix(fullPath),
+      relativePath: toPosix(path.relative(rootDir, fullPath))
+    }));
+    const episodeNumber = name => {
+      const match = String(name).match(/第\s*(\d+)\s*集/);
+      return match ? Number(match[1]) : Infinity;
+    };
+    files.sort((a, b) => {
+      const episodeA = episodeNumber(a.name);
+      const episodeB = episodeNumber(b.name);
+      if (episodeA !== episodeB) return episodeA - episodeB;
+      return a.name.localeCompare(b.name, 'zh-CN', { numeric: true });
+    });
+    res.json({ success: true, data: files.slice(0, 2000), truncated: files.length > 2000 });
+  } catch (e) {
+    res.json({ success: false, error: e.message });
+  }
+});
+
+// ========== API: 重复音频检测 ==========
+app.get('/api/duplicate-audio', async (req, res) => {
+  try {
+    const rootDir = resolveRoot(req.query.root);
+    const result = await collectMatchingFiles(rootDir, fullPath => AUDIO_EXTENSIONS.has(path.extname(fullPath).toLowerCase()), {});
+    const bySize = new Map();
+    for (const fullPath of result.files) {
+      try {
+        const stats = await fs.promises.stat(fullPath);
+        if (!stats.size) continue;
+        if (!bySize.has(stats.size)) bySize.set(stats.size, []);
+        bySize.get(stats.size).push(fullPath);
+      } catch (e) {}
+    }
+    const allCandidates = [...bySize.values()].filter(list => list.length > 1).flat();
+    const candidates = allCandidates.slice(0, 200);
+    const byHash = new Map();
+    for (const fullPath of candidates) {
+      try {
+        const hash = await hashFileSha256(fullPath);
+        if (!byHash.has(hash)) byHash.set(hash, []);
+        const stats = await fs.promises.stat(fullPath);
+        byHash.get(hash).push({
+          name: path.basename(fullPath),
+          fullPath: toPosix(fullPath),
+          relativePath: toPosix(path.relative(rootDir, fullPath)),
+          size: stats.size
+        });
+      } catch (e) {}
+    }
+    const groups = [...byHash.entries()]
+      .filter(([, files]) => files.length > 1)
+      .map(([hash, files]) => ({ hash, size: files[0].size, files }));
+    res.json({ success: true, data: groups, scannedAudio: result.files.length, truncated: allCandidates.length > candidates.length });
+  } catch (e) {
+    res.json({ success: false, error: e.message });
+  }
+});
+
+// ========== API: 可恢复的批量重命名 / 拖拽移动 ==========
+function executeReversibleMoves(rootDir, taskId, type, moves) {
+  const manifest = createTaskManifest(rootDir, taskId, type, moves.map(move => ({
+    fromRelativePath: toPosix(path.relative(rootDir, move.from)),
+    toRelativePath: toPosix(path.relative(rootDir, move.to)),
+    status: 'pending'
+  })));
+  const entries = [];
+  try {
+    for (const item of manifest.items) {
+      const fromPath = assertWithinRoot(rootDir, path.join(rootDir, item.fromRelativePath), { mustExist: false });
+      const toPath = assertWithinRoot(rootDir, path.join(rootDir, item.toRelativePath), { mustExist: false });
+      if (!fs.existsSync(fromPath)) throw new Error(`源项目不存在：${item.fromRelativePath}`);
+      if (fs.existsSync(toPath) && !isSamePath(fromPath, toPath)) throw new Error(`目标位置已存在同名项目：${item.toRelativePath}`);
+    }
+    manifest.items.forEach((item, index) => {
+      const fromPath = assertWithinRoot(rootDir, path.join(rootDir, item.fromRelativePath), { mustExist: false });
+      const tempPath = path.join(path.dirname(fromPath), `.ming-story-move-${taskId}-${index}.tmp`);
+      fs.renameSync(fromPath, tempPath);
+      entries.push({ item, fromPath, currentPath: tempPath });
+    });
+    entries.forEach(entry => {
+      const toPath = assertWithinRoot(rootDir, path.join(rootDir, entry.item.toRelativePath), { mustExist: false });
+      fs.mkdirSync(path.dirname(toPath), { recursive: true });
+      if (fs.existsSync(toPath)) throw new Error(`目标位置已存在同名项目：${entry.item.toRelativePath}`);
+      fs.renameSync(entry.currentPath, toPath);
+      entry.currentPath = toPath;
+      entry.item.status = 'done';
+    });
+    saveTaskManifest(rootDir, manifest);
+    return { manifest, doneCount: entries.length };
+  } catch (error) {
+    for (const entry of entries.reverse()) {
+      try {
+        if (fs.existsSync(entry.currentPath) && (isSamePath(entry.currentPath, entry.fromPath) || !fs.existsSync(entry.fromPath))) {
+          fs.mkdirSync(path.dirname(entry.fromPath), { recursive: true });
+          fs.renameSync(entry.currentPath, entry.fromPath);
+        }
+      } catch (e) {}
+    }
+    removeTaskDirectory(rootDir, taskId);
+    throw error;
+  }
+}
+
+app.post('/api/batch-rename', (req, res) => {
+  const finishMutation = beginMutation();
+  let releaseTaskLock = null;
+  try {
+    const rootDir = resolveRoot(req.body.root);
+    const dirPath = assertWithinRoot(rootDir, path.join(rootDir, String(req.body.dir || '')), { type: 'directory' });
+    const dirRelative = toPosix(path.relative(rootDir, dirPath));
+    const dirTop = dirRelative.split('/')[0];
+    if (dirTop === '备份文件夹' || dirTop === '操作日志' || dirTop === '撤回文件夹') throw new Error('不能重命名系统数据文件夹内的文件');
+    const items = Array.isArray(req.body.items) ? req.body.items : [];
+    if (!items.length) throw new Error('没有需要重命名的文件');
+    if (items.length > 200) throw new Error('一次最多重命名 200 个项目');
+    const moves = items.map(item => {
+      const fromName = String(item.from || '');
+      const toName = String(item.to || '');
+      if (!fromName || !toName) throw new Error('文件名不能为空');
+      if (fromName === '.' || fromName === '..' || toName === '.' || toName === '..') throw new Error('文件名不能是 . 或 ..');
+      if (/[\\/]/.test(fromName) || /[\\/]/.test(toName)) throw new Error('文件名不能包含路径分隔符');
+      if (/[<>:"/\\|?*\x00-\x1f]/.test(toName) || /[. ]$/.test(toName)) throw new Error(`目标文件名无效：${toName}`);
+      if (fromName === toName) return null;
+      const fromPath = assertWithinRoot(rootDir, path.join(dirPath, fromName), { mustExist: false });
+      const toPath = assertWithinRoot(rootDir, path.join(dirPath, toName), { mustExist: false });
+      return { from: fromPath, to: toPath };
+    }).filter(Boolean);
+    if (!moves.length) throw new Error('没有文件名发生变化');
+    const seenTargets = new Set();
+    for (const move of moves) {
+      const key = move.to.toLowerCase();
+      if (seenTargets.has(key)) throw new Error(`多个文件重命名为同一名称：${path.basename(move.to)}`);
+      seenTargets.add(key);
+    }
+    const taskId = createTaskId('rename');
+    releaseTaskLock = acquireTaskLock(rootDir, taskId);
+    const result = executeReversibleMoves(rootDir, taskId, 'rename', moves);
+    const logWarning = tryWriteLog(rootDir, '批量重命名', `重命名任务 ${taskId}，共 ${result.doneCount} 个项目`);
+    res.json({ success: true, taskId, count: result.doneCount, items: result.manifest.items, warning: logWarning });
+  } catch (e) {
+    res.json({ success: false, code: e.code, error: e.message });
+  } finally {
+    if (releaseTaskLock) releaseTaskLock();
+    finishMutation();
+  }
+});
+
+app.post('/api/move-entry', async (req, res) => {
+  const finishMutation = beginMutation();
+  let releaseTaskLock = null;
+  try {
+    const rootDir = resolveRoot(req.body.root);
+    const fromPath = assertWithinRoot(rootDir, req.body.from, { mustExist: false });
+    const toDir = assertWithinRoot(rootDir, req.body.toDir, { type: 'directory' });
+    if (!fs.existsSync(fromPath)) throw new Error('源文件或文件夹不存在');
+    if (isSamePath(fromPath, rootDir)) throw new Error('不能移动管理目录本身');
+    if (isSamePath(fromPath, __dirname) || isSamePath(fromPath, toDir)) throw new Error('不能移动该位置');
+    if (isSamePath(path.dirname(fromPath), toDir)) throw new Error('目标位置与当前位置相同');
+    const isProtectedDataPath = targetPath => {
+      const relative = toPosix(path.relative(rootDir, targetPath));
+      const top = relative.split('/')[0];
+      return top === '备份文件夹' || top === '操作日志' || top === '撤回文件夹';
+    };
+    if (isProtectedDataPath(fromPath) || isProtectedDataPath(toDir)) throw new Error('不能移动系统数据文件夹内的项目');
+    const reserved = new Set(['备份文件夹', '撤回文件夹', '操作日志']);
+    if (reserved.has(path.basename(fromPath)) && isSamePath(path.dirname(fromPath), rootDir)) throw new Error('不能移动系统保留文件夹');
+    const fromStats = await fs.promises.stat(fromPath);
+    const normalizeCase = value => (process.platform === 'win32' ? value.toLowerCase() : value);
+    if (fromStats.isDirectory() && (isSamePath(toDir, fromPath) || normalizeCase(toDir).startsWith(normalizeCase(fromPath) + path.sep))) throw new Error('不能把文件夹移动到其自身内部');
+    const targetPath = path.join(toDir, path.basename(fromPath));
+    if (fs.existsSync(targetPath)) throw new Error('目标位置已存在同名项目');
+    const taskId = createTaskId('move');
+    releaseTaskLock = acquireTaskLock(rootDir, taskId);
+    const result = executeReversibleMoves(rootDir, taskId, 'move-entry', [{ from: fromPath, to: targetPath }]);
+    const logWarning = tryWriteLog(rootDir, '移动项目', `${toPosix(path.relative(rootDir, fromPath))} → ${toPosix(path.relative(rootDir, targetPath))}`);
+    res.json({ success: true, taskId, from: toPosix(fromPath), to: toPosix(targetPath), warning: logWarning });
+  } catch (e) {
+    res.json({ success: false, code: e.code, error: e.message });
+  } finally {
+    if (releaseTaskLock) releaseTaskLock();
+    finishMutation();
+  }
+});
+
+async function restorePathMovesTask(rootDir, taskId, manifest) {
+  const results = [];
+  for (const item of manifest.items) {
+    if (item.restoredAt) continue;
+    if (['failed', 'missing', 'changed'].includes(item.status)) continue;
+    try {
+      const currentPath = assertWithinRoot(rootDir, path.join(rootDir, item.toRelativePath), { mustExist: false });
+      const originalPath = assertWithinRoot(rootDir, path.join(rootDir, item.fromRelativePath), { mustExist: false });
+      if (!fs.existsSync(currentPath)) {
+        item.status = 'missing';
+        results.push({ file: item.toRelativePath, restored: false, skipped: true, reason: '移动后的项目不存在，可能已被再次移动或删除' });
+        continue;
+      }
+      const sameLocation = isSamePath(currentPath, originalPath);
+      if (!sameLocation && fs.existsSync(originalPath)) {
+        results.push({ file: item.fromRelativePath, restored: false, skipped: true, reason: '原位置已有同名项目，未覆盖' });
+        continue;
+      }
+      fs.mkdirSync(path.dirname(originalPath), { recursive: true });
+      fs.renameSync(currentPath, originalPath);
+      item.restoredAt = new Date().toISOString();
+      item.status = 'restored';
+      try { saveTaskManifest(rootDir, manifest); } catch (e) {}
+      results.push({ file: item.fromRelativePath, restored: true });
+    } catch (e) {
+      results.push({ file: item.toRelativePath, restored: false, error: e.message });
+    }
+  }
+  manifest.lastRestoreAt = new Date().toISOString();
+  try { saveTaskManifest(rootDir, manifest); } catch (e) {}
+  const restoredCount = results.filter(item => item.restored).length;
+  const skippedCount = results.filter(item => item.skipped).length;
+  const failedCount = results.filter(item => !item.restored && !item.skipped).length;
+  const action = manifest.type === 'rename' ? '撤回批量重命名' : '撤回移动';
+  const logWarning = tryWriteLog(rootDir, action, `恢复任务 ${taskId}，成功 ${restoredCount}，跳过 ${skippedCount}，失败 ${failedCount}`);
+  return {
+    data: results,
+    restoredCount,
+    taskType: manifest.type,
+    warning: logWarning,
+    summary: { success: restoredCount, skipped: skippedCount, failed: failedCount }
+  };
+}
+
+// ========== API: 数据维护（备份、校验、清理、日志导出） ==========
+app.get('/api/backups-inspect', (req, res) => {
+  try {
+    const rootDir = resolveRoot(req.query.root);
+    const backupDir = assertWithinRoot(rootDir, path.join(rootDir, '备份文件夹'), { mustExist: false });
+    const tasks = [];
+    const issues = [];
+    if (fs.existsSync(backupDir)) {
+      for (const entry of fs.readdirSync(backupDir, { withFileTypes: true })) {
+        if (!entry.isDirectory()) continue;
+        const manifestPath = path.join(backupDir, entry.name, 'manifest.json');
+        if (!fs.existsSync(manifestPath)) continue;
+        try {
+          const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+          if (!Array.isArray(manifest.items)) {
+            issues.push({ taskId: entry.name, issue: '任务记录不完整' });
+            continue;
+          }
+          let pending = 0;
+          const missingFiles = [];
+          for (const item of manifest.items) {
+            if (item.restoredAt || ['failed', 'changed', 'missing', 'not-moved'].includes(item.status)) continue;
+            pending++;
+            const relative = item.backupRelativePath || item.movedRelativePath || item.toRelativePath;
+            if (!relative) continue;
+            let target = null;
+            try {
+              target = assertWithinRoot(rootDir, path.join(rootDir, relative), { mustExist: false });
+            } catch (e) {
+              target = null;
+            }
+            if (!target || !fs.existsSync(target)) missingFiles.push(relative);
+          }
+          if (missingFiles.length) issues.push({ taskId: entry.name, issue: `缺少 ${missingFiles.length} 个备份文件`, files: missingFiles.slice(0, 5) });
+          tasks.push({ taskId: manifest.taskId, type: manifest.type, createdAt: manifest.createdAt, pending, valid: missingFiles.length === 0 });
+        } catch (e) {
+          issues.push({ taskId: entry.name, issue: '任务记录无法解析' });
+        }
+      }
+    }
+    res.json({ success: true, data: { tasks, issues } });
+  } catch (e) {
+    res.json({ success: false, error: e.message });
+  }
+});
+
+let rootBackupInProgress = false;
+app.post('/api/root-backup', async (req, res) => {
+  if (rootBackupInProgress) {
+    return res.json({ success: false, code: 'TASK_BUSY', error: '已有目录备份正在进行，请等待完成后再试' });
+  }
+  rootBackupInProgress = true;
+  const finishMutation = beginMutation();
+  try {
+    const rootDir = resolveRoot(req.body.root);
+    const backupDir = assertWithinRoot(rootDir, path.join(rootDir, '备份文件夹'), { mustExist: false });
+    fs.mkdirSync(backupDir, { recursive: true });
+    const MAX_BYTES = 200 * 1024 * 1024;
+    const collected = await collectMatchingFiles(rootDir, fullPath => {
+      const ext = path.extname(fullPath).toLowerCase();
+      return !AUDIO_EXTENSIONS.has(ext) && ext !== '.zip';
+    }, {});
+    const zip = new JSZip();
+    let totalBytes = 0;
+    let addedCount = 0;
+    let skipped = 0;
+    for (const fullPath of collected.files) {
+      try {
+        const stats = await fs.promises.stat(fullPath);
+        if (stats.size > 20 * 1024 * 1024 || totalBytes + stats.size > MAX_BYTES) {
+          skipped++;
+          continue;
+        }
+        totalBytes += stats.size;
+        zip.file(toPosix(path.relative(rootDir, fullPath)), await fs.promises.readFile(fullPath));
+        addedCount++;
+      } catch (e) {
+        skipped++;
+      }
+    }
+    const stamp = new Date().toISOString().replace(/[-:TZ.]/g, '').slice(0, 17);
+    const fileName = `目录备份-${stamp}.zip`;
+    const targetPath = assertWithinRoot(rootDir, path.join(backupDir, fileName), { mustExist: false });
+    const tempPath = assertWithinRoot(rootDir, path.join(backupDir, `.root-backup-${process.pid}-${crypto.randomBytes(3).toString('hex')}.tmp`), { mustExist: false });
+    const buffer = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE', compressionOptions: { level: 6 } });
+    try {
+      fs.writeFileSync(tempPath, buffer);
+      fs.renameSync(tempPath, targetPath);
+    } catch (e) {
+      try { if (fs.existsSync(tempPath)) fs.unlinkSync(tempPath); } catch (ignored) {}
+      throw e;
+    }
+    let verified = false;
+    try {
+      const checkZip = await JSZip.loadAsync(buffer);
+      verified = Object.keys(checkZip.files).length >= addedCount;
+    } catch (e) {
+      verified = false;
+    }
+    const existing = fs.readdirSync(backupDir).filter(name => /^目录备份-\d+\.zip$/.test(name)).sort().reverse();
+    existing.slice(5).forEach(name => {
+      try { fs.unlinkSync(path.join(backupDir, name)); } catch (e) {}
+    });
+    const logWarning = tryWriteLog(rootDir, '目录备份', `已备份 ${addedCount} 个文件（${totalBytes} 字节）到 ${fileName}`);
+    res.json({ success: true, fileName, file: toPosix(targetPath), count: addedCount, bytes: totalBytes, skipped, verified, warning: logWarning });
+  } catch (e) {
+    res.json({ success: false, error: e.message });
+  } finally {
+    rootBackupInProgress = false;
+    finishMutation();
+  }
+});
+
+app.post('/api/backups-cleanup', (req, res) => {
+  const finishMutation = beginMutation();
+  try {
+    const rootDir = resolveRoot(req.body.root);
+    const mode = String(req.body.mode || 'restored');
+    const backupDir = assertWithinRoot(rootDir, path.join(rootDir, '备份文件夹'), { mustExist: false });
+    if (!fs.existsSync(backupDir)) return res.json({ success: true, removed: 0, removedItems: [] });
+    const removedItems = [];
+    if (mode === 'old-root') {
+      const rootBackups = fs.readdirSync(backupDir).filter(name => /^目录备份-\d+\.zip$/.test(name)).sort().reverse();
+      rootBackups.slice(3).forEach(name => {
+        try {
+          fs.unlinkSync(path.join(backupDir, name));
+          removedItems.push(name);
+        } catch (e) {}
+      });
+    } else {
+      for (const entry of fs.readdirSync(backupDir, { withFileTypes: true })) {
+        if (!entry.isDirectory()) continue;
+        const manifestPath = path.join(backupDir, entry.name, 'manifest.json');
+        if (!fs.existsSync(manifestPath)) continue;
+        try {
+          const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+          if (!Array.isArray(manifest.items) || isTaskLocked(rootDir, manifest.taskId)) continue;
+          const resolved = manifest.items.every(item => item.restoredAt || ['failed', 'changed', 'missing', 'not-moved'].includes(item.status));
+          if (!resolved) continue;
+          fs.rmSync(path.join(backupDir, entry.name), { recursive: true, force: true });
+          removedItems.push(entry.name);
+        } catch (e) {}
+      }
+    }
+    res.json({ success: true, removed: removedItems.length, removedItems });
+  } catch (e) {
+    res.json({ success: false, error: e.message });
+  } finally {
+    finishMutation();
+  }
+});
+
+app.get('/api/logs-export', async (req, res) => {
+  try {
+    const rootDir = resolveRoot(req.query.root);
+    const logDir = assertWithinRoot(rootDir, path.join(rootDir, '操作日志'), { mustExist: false });
+    if (!fs.existsSync(logDir)) return res.type('text/plain; charset=utf-8').send('');
+    const files = (await fs.promises.readdir(logDir)).filter(name => name.endsWith('.log')).sort().reverse();
+    res.set({
+      'Content-Type': 'text/plain; charset=utf-8',
+      'Content-Disposition': 'attachment; filename="operation-logs.txt"',
+      'Cache-Control': 'no-store'
+    });
+    const writeChunk = chunk => new Promise(resolve => {
+      if (res.destroyed || res.writableEnded) return resolve();
+      if (res.write(chunk)) return resolve();
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        res.off('drain', finish);
+        res.off('close', finish);
+        resolve();
+      };
+      res.once('drain', finish);
+      res.once('close', finish);
+    });
+    for (const filename of files) {
+      await writeChunk(`===== ${filename} =====\n`);
+      const stream = fs.createReadStream(path.join(logDir, filename), { encoding: 'utf8' });
+      for await (const chunk of stream) await writeChunk(chunk);
+      await writeChunk('\n');
+    }
+    res.end();
+  } catch (e) {
+    if (res.headersSent) res.destroy(e);
+    else res.status(400).json({ success: false, error: e.message });
+  }
+});
+
+app.post('/api/logs-cleanup', async (req, res) => {
+  const finishMutation = beginMutation();
+  try {
+    const rootDir = resolveRoot(req.body.root);
+    const days = Number.parseInt(req.body.days, 10);
+    if (!Number.isInteger(days) || days < 1 || days > 3650) throw new Error('保留天数必须是 1 到 3650 之间的整数');
+    const logDir = assertWithinRoot(rootDir, path.join(rootDir, '操作日志'), { mustExist: false });
+    if (!fs.existsSync(logDir)) return res.json({ success: true, removed: [] });
+    const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toLocaleDateString('sv-SE');
+    const removed = [];
+    for (const filename of await fs.promises.readdir(logDir)) {
+      if (!/^\d{4}-\d{2}-\d{2}\.log$/.test(filename)) continue;
+      const date = filename.slice(0, 10);
+      if (date >= cutoff) continue;
+      try {
+        await fs.promises.unlink(path.join(logDir, filename));
+        removed.push(filename);
+      } catch (e) {}
+    }
+    res.json({ success: true, removed });
+  } catch (e) {
+    res.json({ success: false, error: e.message });
+  } finally {
+    finishMutation();
+  }
+});
+
+app.post('/api/client-error', (req, res) => {
+  try {
+    const message = String(req.body.message || '').slice(0, 1000);
+    const stack = String(req.body.stack || '').slice(0, 2000);
+    const source = String(req.body.source || '').slice(0, 500);
+    if (!message) return res.json({ success: false, error: '错误信息为空' });
+    try {
+      fs.appendFileSync(ERROR_LOG, `[${new Date().toISOString()}] [前端错误] ${message}${source ? ` @ ${source}` : ''}${stack ? `\n${stack}` : ''}\n`, 'utf8');
+    } catch (e) {}
+    res.json({ success: true });
   } catch (e) {
     res.json({ success: false, error: e.message });
   }

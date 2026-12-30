@@ -154,7 +154,7 @@ test('拆分后的前端资源与纪年数据可访问', async () => {
   const server = await startAppServer(app);
   try {
     const port = serverPort(server);
-    for (const pathname of ['/', '/styles.css', '/app.js', '/data/chronology.json', '/data/episode-map.json']) {
+    for (const pathname of ['/', '/styles.css', '/app/core.js', '/app/main.js', '/data/chronology.json', '/data/episode-map.json']) {
       const response = await fetch(`http://127.0.0.1:${port}${pathname}`);
       assert.equal(response.status, 200, `${pathname} 无法访问`);
     }
@@ -201,5 +201,167 @@ test('统计接口客户端中断后取消扫描且服务保持可用', async ()
     assert.equal(health.data.success, true);
   } finally {
     await closeServer(server);
+  }
+});
+
+test('全文搜索、音频列表与重复音频检测可用', async () => {
+  const JSZip = require('jszip');
+  const { createDocxBuffer } = require('../test-support/helpers');
+  const root = makeTempDir();
+  const dir = path.join(root, '万历回照第116集_首辅父亲');
+  fs.mkdirSync(dir, { recursive: true });
+  const docx = await createDocxBuffer(['张居正推行考成法，整顿吏治。']);
+  fs.writeFileSync(path.join(dir, '万历回照第116集_首辅父亲.docx'), docx);
+  fs.writeFileSync(path.join(dir, '规则之下.wav'), Buffer.alloc(1024, 1));
+  fs.writeFileSync(path.join(dir, '规则之下-副本.wav'), Buffer.alloc(1024, 1));
+  fs.writeFileSync(path.join(root, '备注.txt'), '这里记录了考成法与一条鞭法。');
+  const zip = new JSZip();
+  zip.file('说明.txt', '压缩包内文本内容');
+  fs.writeFileSync(path.join(root, '资料.zip'), await zip.generateAsync({ type: 'nodebuffer' }));
+  fs.writeFileSync(path.join(root, '示例.pdf'), '%PDF-1.4\n%%EOF\n');
+  const server = await startAppServer(app);
+  try {
+    const port = serverPort(server);
+    const nameSearch = await jsonRequest(port, 'GET', `/api/search-files?root=${encodeURIComponent(root)}&q=${encodeURIComponent('首辅')}`);
+    assert.equal(nameSearch.data.success, true);
+    assert.ok(nameSearch.data.data.nameMatches.some(item => item.name.includes('首辅父亲')));
+    const contentSearch = await jsonRequest(port, 'GET', `/api/search-files?root=${encodeURIComponent(root)}&q=${encodeURIComponent('考成法')}`);
+    assert.equal(contentSearch.data.success, true);
+    assert.ok(contentSearch.data.data.contentMatches.some(item => item.name.endsWith('.txt') && item.snippet.includes('考成法')));
+    assert.ok(contentSearch.data.data.contentMatches.some(item => item.name.endsWith('.docx')));
+
+    const audioList = await jsonRequest(port, 'GET', `/api/audio-list?root=${encodeURIComponent(root)}`);
+    assert.equal(audioList.data.success, true);
+    assert.equal(audioList.data.data.length, 2);
+    const duplicates = await jsonRequest(port, 'GET', `/api/duplicate-audio?root=${encodeURIComponent(root)}`);
+    assert.equal(duplicates.data.success, true);
+    assert.equal(duplicates.data.data.length, 1);
+    assert.equal(duplicates.data.data[0].files.length, 2);
+
+    const zipList = await jsonRequest(port, 'GET', `/api/zip?root=${encodeURIComponent(root)}&path=${encodeURIComponent(path.join(root, '资料.zip'))}`);
+    assert.equal(zipList.data.success, true);
+    assert.ok(zipList.data.entries.some(entry => entry.name === '说明.txt'));
+    const zipEntry = await jsonRequest(port, 'GET', `/api/zip?root=${encodeURIComponent(root)}&path=${encodeURIComponent(path.join(root, '资料.zip'))}&entry=${encodeURIComponent('说明.txt')}`);
+    assert.equal(zipEntry.data.success, true);
+    assert.match(zipEntry.data.content, /压缩包内文本内容/);
+
+    const pdfPreview = await jsonRequest(port, 'GET', `/api/preview?root=${encodeURIComponent(root)}&path=${encodeURIComponent(path.join(root, '示例.pdf'))}`);
+    assert.equal(pdfPreview.data.success, true);
+    assert.equal(pdfPreview.data.type, 'pdf');
+    const pdfResponse = await fetch(`http://127.0.0.1:${port}/api/pdf?root=${encodeURIComponent(root)}&path=${encodeURIComponent(path.join(root, '示例.pdf'))}`);
+    assert.equal(pdfResponse.status, 200);
+    assert.match(pdfResponse.headers.get('content-type') || '', /application\/pdf/);
+  } finally {
+    await closeServer(server);
+    try { fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch (e) {}
+  }
+});
+
+test('批量重命名与拖拽移动可撤回且维护接口可用', async () => {
+  const root = makeTempDir();
+  fs.writeFileSync(path.join(root, '第1集.txt'), 'a');
+  fs.writeFileSync(path.join(root, '第2集.txt'), 'b');
+  const sub = path.join(root, '子目录');
+  fs.mkdirSync(sub);
+  const logDir = path.join(root, '操作日志');
+  fs.mkdirSync(logDir);
+  fs.writeFileSync(path.join(logDir, '2020-01-01.log'), '[10:00:00] [移动撤回音频] 旧日志\n');
+  const revokedDir = path.join(root, '撤回文件夹');
+  fs.mkdirSync(revokedDir);
+  fs.writeFileSync(path.join(revokedDir, '旧音频.wav'), 'audio');
+  const server = await startAppServer(app);
+  try {
+    const port = serverPort(server);
+    const renamed = await jsonRequest(port, 'POST', '/api/batch-rename', {
+      root, dir: '', items: [{ from: '第1集.txt', to: '第001集.txt' }, { from: '第2集.txt', to: '第002集.txt' }]
+    });
+    assert.equal(renamed.data.success, true);
+    assert.equal(renamed.data.count, 2);
+    assert.equal(fs.existsSync(path.join(root, '第001集.txt')), true);
+    const backups = await jsonRequest(port, 'GET', `/api/backups?root=${encodeURIComponent(root)}`);
+    assert.ok(backups.data.data.some(task => task.taskId === renamed.data.taskId && task.type === 'rename'));
+    const restoredRename = await jsonRequest(port, 'POST', '/api/restore-task', { root, taskId: renamed.data.taskId });
+    assert.equal(restoredRename.data.success, true);
+    assert.equal(fs.existsSync(path.join(root, '第1集.txt')), true);
+    assert.equal(fs.existsSync(path.join(root, '第001集.txt')), false);
+
+    fs.writeFileSync(path.join(root, 'CaseName.txt'), 'case');
+    const caseRenamed = await jsonRequest(port, 'POST', '/api/batch-rename', {
+      root, dir: '', items: [{ from: 'CaseName.txt', to: 'casename.txt' }]
+    });
+    assert.equal(caseRenamed.data.success, true);
+    assert.ok(fs.readdirSync(root).includes('casename.txt'));
+    const caseRestored = await jsonRequest(port, 'POST', '/api/restore-task', { root, taskId: caseRenamed.data.taskId });
+    assert.equal(caseRestored.data.success, true);
+    assert.ok(fs.readdirSync(root).includes('CaseName.txt'));
+    const dotRename = await jsonRequest(port, 'POST', '/api/batch-rename', {
+      root, dir: '', items: [{ from: '..', to: 'x.txt' }]
+    });
+    assert.equal(dotRename.data.success, false);
+    assert.match(dotRename.data.error, /不能是 \. 或 \.\./);
+    const nestedDir = path.join(sub, '嵌套');
+    fs.mkdirSync(nestedDir);
+    const selfMove = await jsonRequest(port, 'POST', '/api/move-entry', { root, from: sub, toDir: nestedDir });
+    assert.equal(selfMove.data.success, false);
+    assert.match(selfMove.data.error, /自身内部/);
+    const protectedMove = await jsonRequest(port, 'POST', '/api/move-entry', { root, from: path.join(logDir, '2020-01-01.log'), toDir: root });
+    assert.equal(protectedMove.data.success, false);
+    assert.match(protectedMove.data.error, /系统数据/);
+    const protectedRename = await jsonRequest(port, 'POST', '/api/batch-rename', {
+      root, dir: '操作日志', items: [{ from: '2020-01-01.log', to: 'renamed.log' }]
+    });
+    assert.equal(protectedRename.data.success, false);
+    assert.match(protectedRename.data.error, /系统数据/);
+    const protectedRevokedRename = await jsonRequest(port, 'POST', '/api/batch-rename', {
+      root, dir: '撤回文件夹', items: [{ from: '旧音频.wav', to: '新音频.wav' }]
+    });
+    assert.equal(protectedRevokedRename.data.success, false);
+    assert.match(protectedRevokedRename.data.error, /系统数据/);
+    const protectedRevokedMove = await jsonRequest(port, 'POST', '/api/move-entry', { root, from: path.join(revokedDir, '旧音频.wav'), toDir: root });
+    assert.equal(protectedRevokedMove.data.success, false);
+    assert.match(protectedRevokedMove.data.error, /系统数据/);
+    const protectedMoveIntoRevoked = await jsonRequest(port, 'POST', '/api/move-entry', { root, from: path.join(root, '第1集.txt'), toDir: revokedDir });
+    assert.equal(protectedMoveIntoRevoked.data.success, false);
+    assert.match(protectedMoveIntoRevoked.data.error, /系统数据/);
+
+    const moved = await jsonRequest(port, 'POST', '/api/move-entry', { root, from: path.join(root, '第1集.txt'), toDir: sub });
+    assert.equal(moved.data.success, true);
+    assert.equal(fs.existsSync(path.join(sub, '第1集.txt')), true);
+    const restoredMove = await jsonRequest(port, 'POST', '/api/restore-task', { root, taskId: moved.data.taskId });
+    assert.equal(restoredMove.data.success, true);
+    assert.equal(fs.existsSync(path.join(root, '第1集.txt')), true);
+
+    const evilTaskDir = path.join(root, '备份文件夹', 'evil-task');
+    fs.mkdirSync(evilTaskDir, { recursive: true });
+    fs.writeFileSync(path.join(evilTaskDir, 'manifest.json'), JSON.stringify({
+      taskId: 'evil-task',
+      type: 'remove-content',
+      createdAt: new Date().toISOString(),
+      items: [{ originalRelativePath: 'a.docx', backupRelativePath: '../outside.txt', status: 'backup-ready' }]
+    }, null, 2), 'utf8');
+    const inspect = await jsonRequest(port, 'GET', `/api/backups-inspect?root=${encodeURIComponent(root)}`);
+    assert.equal(inspect.data.success, true);
+    assert.ok(Array.isArray(inspect.data.data.tasks));
+    assert.ok(inspect.data.data.issues.some(issue => issue.taskId === 'evil-task' && /缺少 1 个备份文件/.test(issue.issue)));
+    const backup = await jsonRequest(port, 'POST', '/api/root-backup', { root });
+    assert.equal(backup.data.success, true);
+    assert.equal(backup.data.verified, true);
+    assert.ok(fs.existsSync(path.join(root, '备份文件夹', backup.data.fileName)));
+    const cleanup = await jsonRequest(port, 'POST', '/api/backups-cleanup', { root, mode: 'restored' });
+    assert.equal(cleanup.data.success, true);
+    assert.ok(cleanup.data.removed >= 2);
+
+    const logExport = await fetch(`http://127.0.0.1:${port}/api/logs-export?root=${encodeURIComponent(root)}`);
+    assert.equal(logExport.status, 200);
+    assert.match(await logExport.text(), /旧日志/);
+    const logCleanup = await jsonRequest(port, 'POST', '/api/logs-cleanup', { root, days: 30 });
+    assert.equal(logCleanup.data.success, true);
+    assert.deepEqual(logCleanup.data.removed, ['2020-01-01.log']);
+
+    const clientError = await jsonRequest(port, 'POST', '/api/client-error', { message: '测试前端错误', source: 'unit-test' });
+    assert.equal(clientError.data.success, true);
+  } finally {
+    await closeServer(server);
+    try { fs.rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch (e) {}
   }
 });
