@@ -47,42 +47,62 @@
     <div class="header-actions">
       <span class="current-root-label" id="currentRootLabel" title="当前管理目录">正在读取目录...</span>
       <input type="hidden" id="rootPath">
-      <button class="btn btn-outline btn-icon" id="dashboardButton" data-action="show-dashboard" title="统计概览" aria-label="统计概览" aria-pressed="false">
-        <svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg>
-        <span class="header-action-text">统计</span>
-      </button>
-      <button class="btn btn-outline btn-icon" id="chronologyButton" data-action="show-chronology" title="时间轴纪年" aria-label="时间轴纪年" aria-pressed="false">
-        <svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg>
-        <span class="header-action-text">纪年</span>
-      </button>
-      <button class="btn btn-outline btn-icon" id="globalSearchButton" data-action="open-global-search" title="全局搜索 (Ctrl+K)" aria-label="全局搜索">
-        <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
-        <span class="header-action-text">搜索</span>
-      </button>
-      <button class="btn btn-outline btn-icon" id="maintenanceButton" data-action="open-maintenance" title="数据安全与维护" aria-label="数据安全与维护">
-        <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
-        <span class="header-action-text">维护</span>
-      </button>
-      <button class="btn btn-outline btn-icon" id="appearanceButton" data-action="open-appearance" title="外观与诊断" aria-label="外观与诊断">
-        <svg class="icon" aria-hidden="true"><use href="#i-palette"></use></svg>
-        <span class="header-action-text">外观</span>
-      </button>
-      <button class="btn btn-outline btn-icon" id="refreshButton" data-action="refresh-view" title="刷新目录" aria-label="刷新目录">
-        <svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>
-        <span class="header-action-text">刷新</span>
-      </button>
-      <button class="btn btn-outline btn-icon" data-action="root-settings" title="目录设置" aria-label="目录设置">
-        <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg>
-        <span class="header-action-text">设置</span>
-      </button>
-      <button class="btn btn-outline btn-icon" data-action="view-logs" title="操作日志" aria-label="操作日志">
-        <svg class="icon" aria-hidden="true"><use href="#i-log"></use></svg>
-        <span class="header-action-text">日志</span>
-      </button>
-      <button class="btn btn-outline btn-icon" data-action="show-guide" title="使用说明" aria-label="使用说明">
-        <svg class="icon" aria-hidden="true"><use href="#i-help"></use></svg>
-        <span class="header-action-text">帮助</span>
-      </button>
+      <div class="header-group" role="group" aria-label="常用功能">
+        <button class="btn btn-outline btn-icon" id="dashboardButton" data-action="show-dashboard" title="统计概览" aria-label="统计概览" aria-pressed="false">
+          <svg class="icon" aria-hidden="true"><use href="#i-chart"></use></svg>
+          <span class="header-action-text">统计</span>
+        </button>
+        <button class="btn btn-outline btn-icon" id="chronologyButton" data-action="show-chronology" title="时间轴纪年" aria-label="时间轴纪年" aria-pressed="false">
+          <svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg>
+          <span class="header-action-text">纪年</span>
+        </button>
+        <button class="btn btn-outline btn-icon" id="globalSearchButton" data-action="open-global-search" title="全局搜索 (Ctrl+K)" aria-label="全局搜索">
+          <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+          <span class="header-action-text">搜索</span>
+        </button>
+        <button class="btn btn-outline btn-icon" id="refreshButton" data-action="refresh-view" title="刷新目录" aria-label="刷新目录">
+          <svg class="icon" aria-hidden="true"><use href="#i-refresh"></use></svg>
+          <span class="header-action-text">刷新</span>
+        </button>
+      </div>
+      <span class="header-separator" aria-hidden="true"></span>
+      <div class="header-more" id="headerMore">
+        <button class="btn btn-outline btn-icon header-more-toggle" type="button" id="headerMoreButton" data-action="toggle-header-more" title="更多功能：维护、外观、设置、日志、帮助" aria-label="更多功能" aria-haspopup="menu" aria-expanded="false" aria-controls="headerMoreMenu">
+          <svg class="icon" aria-hidden="true"><use href="#i-chevron-down"></use></svg>
+          <span class="header-action-text">更多</span>
+        </button>
+        <div class="header-more-menu" id="headerMoreMenu" role="menu" aria-labelledby="headerMoreButton" hidden>
+          <div class="header-more-section" role="group" aria-label="数据与外观">
+            <span class="header-more-title">数据与外观</span>
+            <button class="header-more-item" type="button" role="menuitem" id="maintenanceButton" data-action="open-maintenance" title="数据安全与维护">
+              <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
+              <span class="header-more-copy"><strong>数据安全与维护</strong><small>备份、恢复与清理</small></span>
+            </button>
+            <button class="header-more-item" type="button" role="menuitem" id="appearanceButton" data-action="open-appearance" title="外观与诊断">
+              <svg class="icon" aria-hidden="true"><use href="#i-palette"></use></svg>
+              <span class="header-more-copy"><strong>外观与诊断</strong><small>主题、字号与诊断</small></span>
+            </button>
+          </div>
+          <div class="header-more-section" role="group" aria-label="目录与记录">
+            <span class="header-more-title">目录与记录</span>
+            <button class="header-more-item" type="button" role="menuitem" data-action="root-settings" title="目录设置">
+              <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg>
+              <span class="header-more-copy"><strong>目录设置</strong><small>切换当前管理目录</small></span>
+            </button>
+            <button class="header-more-item" type="button" role="menuitem" data-action="view-logs" title="操作日志">
+              <svg class="icon" aria-hidden="true"><use href="#i-log"></use></svg>
+              <span class="header-more-copy"><strong>操作日志</strong><small>查看操作与备份记录</small></span>
+            </button>
+          </div>
+          <div class="header-more-section" role="group" aria-label="帮助">
+            <span class="header-more-title">帮助</span>
+            <button class="header-more-item" type="button" role="menuitem" data-action="show-guide" title="使用说明">
+              <svg class="icon" aria-hidden="true"><use href="#i-help"></use></svg>
+              <span class="header-more-copy"><strong>使用说明</strong><small>功能说明与快捷键</small></span>
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 

@@ -1,5 +1,21 @@
     // ===== 事件委托 =====
+    function setHeaderMoreOpen(open) {
+      const menu = document.getElementById('headerMoreMenu');
+      const button = document.getElementById('headerMoreButton');
+      if (!menu || !button) return;
+      menu.hidden = !open;
+      button.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    function closeHeaderMore() {
+      setHeaderMoreOpen(false);
+    }
+
     const ACTIONS = {
+      'toggle-header-more': () => {
+        const menu = document.getElementById('headerMoreMenu');
+        setHeaderMoreOpen(Boolean(menu && menu.hidden));
+      },
       'open-motto': () => openMottoOverlay(),
       'open-global-search': () => openGlobalSearch(),
       'global-search-backdrop': (el, e) => { if (e.target === el) closeGlobalSearch(); },
@@ -160,6 +176,8 @@
 
     document.addEventListener('click', (e) => {
       const trigger = e.target.closest ? e.target.closest('[data-action]') : null;
+      const insideMore = e.target.closest ? e.target.closest('#headerMore') : null;
+      if (!insideMore || (trigger && trigger.closest('#headerMoreMenu'))) closeHeaderMore();
       if (!trigger) return;
       const handler = ACTIONS[trigger.dataset.action];
       if (!handler) return;
@@ -195,6 +213,12 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === 'Escape' && document.querySelector('#headerMoreMenu:not([hidden])')) {
+        e.preventDefault();
+        closeHeaderMore();
+        document.getElementById('headerMoreButton')?.focus();
+        return;
+      }
       if (e.key === 'Tab') {
         const openConfirm = document.querySelector('#confirmOverlay.show #confirmModal');
         if (openConfirm) { trapFocus(openConfirm, e); return; }

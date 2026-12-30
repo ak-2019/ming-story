@@ -634,6 +634,12 @@ test('时间轴纪年包含 17 个年号、谥号、皇帝档案与大事记数�
   assert.match(page, /id="chronologyNoteInput"/);
   assert.match(page, /id="maintenanceButton"/);
   assert.match(page, /id="appearanceButton"/);
+  assert.match(page, /id="headerMoreButton"/);
+  assert.match(page, /id="headerMoreMenu"/);
+  assert.match(page, /'toggle-header-more':/);
+  assert.match(page, /function setHeaderMoreOpen\(open\)/);
+  assert.match(page, /function closeHeaderMore\(\)/);
+  assert.match(page, /header-more-menu/);
   assert.match(page, /id="btnBatchRename"/);
   assert.match(page, /id="btnFindDuplicates"/);
   assert.match(page, /id="chronologyPrintTemplate"/);
